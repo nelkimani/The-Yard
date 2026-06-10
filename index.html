@@ -282,6 +282,61 @@
   .pill-red { background: var(--red-dim); color: var(--red-light); }
   .pill-blue { background: var(--blue-dim); color: var(--blue-light); }
   
+  /* LOGIN SCREEN */
+  #login-screen { position: fixed; inset: 0; background: var(--bg); z-index: 9000; display: flex; align-items: center; justify-content: center; flex-direction: column; }
+  #login-screen.hidden { display: none; }
+  .login-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 20px; padding: 40px 36px; width: 100%; max-width: 420px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+  .login-brand { font-size: 28px; font-weight: 900; color: var(--amber); letter-spacing: -1px; margin-bottom: 4px; }
+  .login-sub { font-size: 13px; color: var(--text3); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 28px; }
+  /* Step 1: staff picker */
+  .staff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+  .staff-btn { background: var(--card); border: 2px solid var(--border); border-radius: var(--radius); padding: 14px 10px; cursor: pointer; transition: var(--transition); text-align: center; }
+  .staff-btn:hover { border-color: var(--amber); background: var(--card2); }
+  .staff-btn.selected { border-color: var(--amber); background: var(--amber-dim); }
+  .staff-btn-avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; margin: 0 auto 8px; }
+  .staff-btn-name { font-size: 13px; font-weight: 700; }
+  .staff-btn-role { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  /* Step 2: PIN entry */
+  #login-pin-step { display: none; }
+  #login-pin-step.visible { display: block; }
+  .selected-staff-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding: 12px 16px; background: var(--card); border-radius: var(--radius-sm); text-align: left; cursor: pointer; }
+  .selected-staff-header:hover { background: var(--card2); }
+  .selected-staff-name { font-size: 15px; font-weight: 700; }
+  .selected-staff-role { font-size: 12px; color: var(--text3); }
+  .pin-display { display: flex; gap: 12px; justify-content: center; margin-bottom: 20px; }
+  .pin-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--border); transition: var(--transition); }
+  .pin-dot.filled { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 8px rgba(212,134,10,0.4); }
+  .pin-dot.error { background: var(--red-light); border-color: var(--red-light); animation: shake 0.3s ease; }
+  .pin-numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 240px; margin: 0 auto; }
+  .pin-btn { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; font-size: 20px; font-weight: 700; cursor: pointer; text-align: center; transition: var(--transition); color: var(--text); }
+  .pin-btn:hover { background: var(--card2); border-color: var(--amber); }
+  .pin-btn:active { transform: scale(0.95); background: var(--amber-dim); }
+  .login-error { color: var(--red-light); font-size: 13px; min-height: 20px; margin-top: 12px; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+  /* Bar ticket flash badge */
+  .bar-new-badge { display: inline-block; width: 8px; height: 8px; background: var(--amber); border-radius: 50%; margin-left: 4px; animation: pulse 1s infinite; }
+
+  /* ROLE BADGE */
+  .role-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+  .role-manager { background: rgba(212,134,10,0.2); color: var(--amber); }
+  .role-cashier { background: var(--blue-dim); color: var(--blue-light); }
+  .role-bartender { background: var(--green-dim); color: var(--green-light); }
+  .role-kitchen { background: var(--red-dim); color: var(--red-light); }
+
+  /* PRINT STYLESHEET */
+  @media print {
+    #login-screen, #sidebar, #topbar, #mobile-nav,
+    .modal-overlay:not(#modal-receipt),
+    #modal-receipt .modal-title,
+    #modal-receipt .flex.gap-8,
+    #app > #main > #content { display: none !important; }
+    #modal-receipt { position: fixed; inset: 0; display: flex !important; align-items: center; justify-content: center; background: white; z-index: 99999; }
+    #modal-receipt .modal { border: none; box-shadow: none; background: white; padding: 0; max-width: 100%; }
+    .receipt-paper { width: 80mm; margin: 0 auto; font-size: 12px; color: #000 !important; background: white !important; }
+    .receipt-paper * { color: #000 !important; }
+    @page { size: 80mm auto; margin: 4mm; }
+  }
+
   /* RESPONSIVE / MOBILE */
   @media (max-width: 768px) {
     #sidebar { display: none; }
@@ -334,6 +389,55 @@
 </head>
 <body>
 
+<!-- ===== LOGIN SCREEN ===== -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-brand">🍺 THE YARD</div>
+    <div class="login-sub">Bar & Restaurant · POS</div>
+
+    <!-- Step 1: Staff picker -->
+    <div id="login-staff-step">
+      <div style="font-size:13px;color:var(--text2);margin-bottom:14px">Who is clocking in?</div>
+      <div class="staff-grid" id="staff-picker"></div>
+      <div class="login-error" id="login-error-1"></div>
+    </div>
+
+    <!-- Step 2: PIN entry -->
+    <div id="login-pin-step">
+      <div class="selected-staff-header" onclick="loginBack()" title="← Change staff">
+        <div id="login-avatar-badge" class="staff-btn-avatar" style="background:var(--amber-dim);color:var(--amber);font-size:18px;width:40px;height:40px;flex-shrink:0"></div>
+        <div style="flex:1">
+          <div class="selected-staff-name" id="login-staff-name-label"></div>
+          <div class="selected-staff-role" id="login-staff-role-label"></div>
+        </div>
+        <div style="font-size:12px;color:var(--text3)">← change</div>
+      </div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:12px">Enter your PIN</div>
+      <div class="pin-display" id="pin-display">
+        <div class="pin-dot" id="pd0"></div>
+        <div class="pin-dot" id="pd1"></div>
+        <div class="pin-dot" id="pd2"></div>
+        <div class="pin-dot" id="pd3"></div>
+      </div>
+      <div class="pin-numpad">
+        <div class="pin-btn" onclick="loginPinKey('1')">1</div>
+        <div class="pin-btn" onclick="loginPinKey('2')">2</div>
+        <div class="pin-btn" onclick="loginPinKey('3')">3</div>
+        <div class="pin-btn" onclick="loginPinKey('4')">4</div>
+        <div class="pin-btn" onclick="loginPinKey('5')">5</div>
+        <div class="pin-btn" onclick="loginPinKey('6')">6</div>
+        <div class="pin-btn" onclick="loginPinKey('7')">7</div>
+        <div class="pin-btn" onclick="loginPinKey('8')">8</div>
+        <div class="pin-btn" onclick="loginPinKey('9')">9</div>
+        <div class="pin-btn" onclick="loginPinClear()" style="font-size:13px;color:var(--text3)">CLR</div>
+        <div class="pin-btn" onclick="loginPinKey('0')">0</div>
+        <div class="pin-btn" onclick="loginPinBackspace()" style="font-size:16px">⌫</div>
+      </div>
+      <div class="login-error" id="login-error-2"></div>
+    </div>
+  </div>
+</div>
+
 <div id="app">
   <!-- SIDEBAR -->
   <nav id="sidebar">
@@ -343,24 +447,24 @@
     </div>
     <div class="sidebar-nav">
       <div class="nav-section">Operations</div>
-      <div class="nav-item active" onclick="showScreen('dashboard')"><span class="nav-icon">🏠</span> Dashboard</div>
-      <div class="nav-item" onclick="showScreen('pos')"><span class="nav-icon">🛒</span> New Sale</div>
-      <div class="nav-item" onclick="showScreen('tabs')"><span class="nav-icon">📋</span> Open Tabs <span class="nav-badge" id="tabs-count">3</span></div>
-      <div class="nav-item" onclick="showScreen('tables')"><span class="nav-icon">🪑</span> Tables</div>
+      <div class="nav-item active" onclick="showScreen('dashboard')" data-roles="manager,cashier,bartender,kitchen"><span class="nav-icon">🏠</span> Dashboard</div>
+      <div class="nav-item" onclick="showScreen('pos')" data-roles="manager,cashier,bartender"><span class="nav-icon">🛒</span> New Sale</div>
+      <div class="nav-item" onclick="showScreen('tabs')" data-roles="manager,cashier,bartender"><span class="nav-icon">📋</span> Open Tabs <span class="nav-badge" id="tabs-count">3</span></div>
+      <div class="nav-item" onclick="showScreen('tables')" data-roles="manager,cashier,bartender"><span class="nav-icon">🪑</span> Tables</div>
       <div class="nav-section">Kitchen & Bar</div>
-      <div class="nav-item" onclick="showScreen('kds')"><span class="nav-icon">🍳</span> Kitchen Display <span class="nav-badge" id="kds-count">2</span></div>
-      <div class="nav-item" onclick="showScreen('bar-display')"><span class="nav-icon">🍸</span> Bar Display</div>
+      <div class="nav-item" onclick="showScreen('kds')" data-roles="manager,cashier,kitchen"><span class="nav-icon">🍳</span> Kitchen Display <span class="nav-badge" id="kds-count">2</span></div>
+      <div class="nav-item" onclick="showScreen('bar-display')" data-roles="manager,cashier,bartender"><span class="nav-icon">🍸</span> Bar Display</div>
       <div class="nav-section">Management</div>
-      <div class="nav-item" onclick="showScreen('inventory')"><span class="nav-icon">📦</span> Inventory <span class="nav-badge" id="inv-alerts">3</span></div>
-      <div class="nav-item" onclick="showScreen('reports')"><span class="nav-icon">📊</span> Reports</div>
-      <div class="nav-item" onclick="showScreen('manager')"><span class="nav-icon">⚙️</span> Manager</div>
+      <div class="nav-item" onclick="showScreen('inventory')" data-roles="manager,cashier"><span class="nav-icon">📦</span> Inventory <span class="nav-badge" id="inv-alerts">3</span></div>
+      <div class="nav-item" onclick="showScreen('reports')" data-roles="manager"><span class="nav-icon">📊</span> Reports</div>
+      <div class="nav-item" onclick="showScreen('manager')" data-roles="manager"><span class="nav-icon">⚙️</span> Manager</div>
     </div>
     <div class="sidebar-footer">
       <div class="cashier-info">
-        <div class="cashier-avatar">JN</div>
+        <div class="cashier-avatar" id="sidebar-avatar">--</div>
         <div>
-          <div class="cashier-name">Jane Njeru</div>
-          <div class="cashier-role">Cashier • Shift A</div>
+          <div class="cashier-name" id="sidebar-name">—</div>
+          <div class="cashier-role" id="sidebar-role">—</div>
         </div>
       </div>
     </div>
@@ -372,7 +476,7 @@
       <div class="topbar-title" id="page-title">Dashboard</div>
       <div style="flex:1"></div>
       <div class="topbar-clock" id="clock">00:00:00</div>
-      <button class="btn btn-ghost btn-sm" onclick="showToast('Shift logged out', 'info')">🚪 Logout</button>
+      <button class="btn btn-ghost btn-sm" onclick="doLogout()">🚪 Logout</button>
     </div>
 
     <div id="content">
@@ -898,6 +1002,7 @@ const state = {
   orderItems: [],
   orderMode: 'cash', // cash | tab
   activeTabId: null,
+  currentUser: null,  // set on login
   tabs: [
     { id: 1, name: 'Mike Kariuki', table: 'Table 3', attendant: 'Peter Kimani', items: [{name:'Tusker Bottle',price:250,qty:3},{name:'Nyama Choma 1kg',price:850,qty:1}], status: 'open', time: '14:23' },
     { id: 2, name: 'Table 7', table: 'Table 7', attendant: 'Sarah Mwangi', items: [{name:'Wine Glass',price:450,qty:2},{name:'Kuku Choma Half',price:600,qty:1}], status: 'open', time: '15:10' },
@@ -958,7 +1063,206 @@ const state = {
   ]
 };
 
-// ===== MENU DATA =====
+// ===== STAFF PROFILES (PIN-based login) =====
+const STAFF_PROFILES = [
+  { id: 1, name: 'Jane Njeru',    initials: 'JN', role: 'cashier',   roleLabel: 'Cashier',    pin: '1234', emoji: '👩', color: 'var(--blue-dim)',   colorText: 'var(--blue-light)' },
+  { id: 2, name: 'Peter Kimani', initials: 'PK', role: 'bartender', roleLabel: 'Bartender',  pin: '2580', emoji: '🍺', color: 'var(--green-dim)',  colorText: 'var(--green-light)' },
+  { id: 3, name: 'Mary Waweru',  initials: 'MW', role: 'kitchen',   roleLabel: 'Kitchen',    pin: '3691', emoji: '🍳', color: 'var(--red-dim)',    colorText: 'var(--red-light)' },
+  { id: 4, name: 'Admin Mkurutu',initials: 'AM', role: 'manager',   roleLabel: 'Manager',    pin: '0000', emoji: '⚙️', color: 'var(--amber-dim)', colorText: 'var(--amber)' },
+];
+
+// ===== LOGIN SYSTEM =====
+let loginSelectedStaff = null;
+let loginPinStr = '';
+
+function initLogin() {
+  const picker = document.getElementById('staff-picker');
+  picker.innerHTML = STAFF_PROFILES.map(s => `
+    <div class="staff-btn" id="sp-${s.id}" onclick="loginSelectStaff(${s.id})">
+      <div class="staff-btn-avatar" style="background:${s.color};color:${s.colorText}">${s.emoji}</div>
+      <div class="staff-btn-name">${s.name}</div>
+      <div class="staff-btn-role">${s.roleLabel}</div>
+    </div>
+  `).join('');
+}
+
+function loginSelectStaff(id) {
+  loginSelectedStaff = STAFF_PROFILES.find(s => s.id === id);
+  loginPinStr = '';
+  document.getElementById('login-staff-step').style.display = 'none';
+  const pinStep = document.getElementById('login-pin-step');
+  pinStep.classList.add('visible');
+  document.getElementById('login-avatar-badge').textContent = loginSelectedStaff.emoji;
+  document.getElementById('login-avatar-badge').style.background = loginSelectedStaff.color;
+  document.getElementById('login-staff-name-label').textContent = loginSelectedStaff.name;
+  document.getElementById('login-staff-role-label').textContent = loginSelectedStaff.roleLabel;
+  updatePinDots();
+  document.getElementById('login-error-2').textContent = '';
+}
+
+function loginBack() {
+  document.getElementById('login-pin-step').classList.remove('visible');
+  document.getElementById('login-staff-step').style.display = '';
+  loginSelectedStaff = null;
+  loginPinStr = '';
+}
+
+function loginPinKey(digit) {
+  if (loginPinStr.length >= 4) return;
+  loginPinStr += digit;
+  updatePinDots();
+  if (loginPinStr.length === 4) {
+    setTimeout(checkPin, 120); // small delay so last dot fills visually
+  }
+}
+
+function loginPinBackspace() {
+  loginPinStr = loginPinStr.slice(0, -1);
+  updatePinDots();
+}
+
+function loginPinClear() {
+  loginPinStr = '';
+  updatePinDots();
+}
+
+function updatePinDots() {
+  for (let i = 0; i < 4; i++) {
+    document.getElementById('pd' + i).classList.toggle('filled', i < loginPinStr.length);
+    document.getElementById('pd' + i).classList.remove('error');
+  }
+}
+
+function checkPin() {
+  if (!loginSelectedStaff) return;
+  if (loginPinStr === loginSelectedStaff.pin) {
+    completeLogin(loginSelectedStaff);
+  } else {
+    // Flash dots red
+    for (let i = 0; i < 4; i++) document.getElementById('pd' + i).classList.add('error');
+    document.getElementById('login-error-2').textContent = 'Incorrect PIN — try again';
+    setTimeout(() => {
+      loginPinStr = '';
+      updatePinDots();
+    }, 700);
+  }
+}
+
+function completeLogin(staff) {
+  state.currentUser = staff;
+  // Update sidebar
+  document.getElementById('sidebar-avatar').textContent = staff.initials;
+  document.getElementById('sidebar-name').textContent = staff.name;
+  document.getElementById('sidebar-role').textContent = staff.roleLabel + ' • Shift';
+  // Apply role-based nav visibility
+  applyRoleNav(staff.role);
+  // Hide login screen
+  document.getElementById('login-screen').classList.add('hidden');
+  // Route to role-appropriate landing screen
+  const landing = { manager: 'dashboard', cashier: 'pos', bartender: 'bar-display', kitchen: 'kds' };
+  showScreen(landing[staff.role] || 'dashboard');
+  showToast('Welcome, ' + staff.name + '! 👋', 'success');
+  persistState();
+}
+
+function applyRoleNav(role) {
+  document.querySelectorAll('.nav-item[data-roles]').forEach(item => {
+    const allowed = item.dataset.roles.split(',');
+    item.style.display = allowed.includes(role) ? '' : 'none';
+  });
+}
+
+function doLogout() {
+  if (!confirm('End shift and log out?')) return;
+  state.currentUser = null;
+  loginPinStr = '';
+  loginSelectedStaff = null;
+  // Reset pin step
+  document.getElementById('login-pin-step').classList.remove('visible');
+  document.getElementById('login-staff-step').style.display = '';
+  document.getElementById('login-screen').classList.remove('hidden');
+  showToast('Shift ended. Goodbye!', 'info');
+}
+
+// ===== localStorage PERSISTENCE =====
+const PERSIST_KEY = 'theyard_pos_state_v1';
+
+function persistState() {
+  try {
+    const snap = {
+      tabs: state.tabs,
+      nextTabId: state.nextTabId,
+      tables: state.tables,
+      kdsOrders: state.kdsOrders,
+      barOrders: state.barOrders,
+      nextBarId: state.nextBarId,
+      transactions: state.transactions.slice(-200), // keep last 200
+      totalSales: state.totalSales,
+      nextReceiptNum: state.nextReceiptNum,
+      inventory: state.inventory,
+      currentUser: state.currentUser,
+    };
+    localStorage.setItem(PERSIST_KEY, JSON.stringify(snap));
+  } catch(e) { /* storage full or unavailable */ }
+}
+
+function restoreState() {
+  try {
+    const raw = localStorage.getItem(PERSIST_KEY);
+    if (!raw) return false;
+    const snap = JSON.parse(raw);
+    // Merge — only restore enumerable fields that exist in snap
+    const fields = ['tabs','nextTabId','tables','kdsOrders','barOrders','nextBarId','transactions','totalSales','nextReceiptNum','inventory'];
+    fields.forEach(k => { if (snap[k] !== undefined) state[k] = snap[k]; });
+    // Restore timestamps on transactions
+    state.transactions = state.transactions.map(t => ({ ...t, time: new Date(t.time) }));
+    return snap.currentUser || false;
+  } catch(e) { return false; }
+}
+
+// Wrap persistState into key mutation functions
+const _origAddToOrder = addToOrder; // will be defined below; patched after
+
+// ===== BAR ORDER AUTO-ROUTING =====
+// Categories that route to bar (not kitchen)
+const BAR_CATEGORIES = new Set(['beer','wine','whiskey','cocktails','spirits','brandy','keg','soft','water','juices']);
+
+function addBarTicket(item, qty) {
+  const now = new Date();
+  const tableLabel = state.orderMode === 'tab' && state.activeTabId
+    ? (state.tabs.find(t => t.id === state.activeTabId) || {}).table || 'Bar'
+    : 'Counter';
+  const bartender = state.currentUser && state.currentUser.role === 'bartender'
+    ? state.currentUser.name
+    : (STAFF_PROFILES.find(s => s.role === 'bartender') || {}).name || 'Bar';
+  // Merge with existing pending ticket for same table (within same 'round')
+  const existing = state.barOrders.find(o => o.status === 'pending' && o.table === tableLabel && o._round === state._barRound);
+  if (existing) {
+    const ei = existing.items.find(i => i.name === item.name);
+    if (ei) ei.qty += qty; else existing.items.push({ name: item.name, qty });
+  } else {
+    state.barOrders.push({
+      id: 'B' + String(++state.nextBarId).padStart(3, '0'),
+      table: tableLabel,
+      time: now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0'),
+      bartender,
+      items: [{ name: item.name, qty }],
+      status: 'pending',
+      _round: state._barRound,
+    });
+  }
+  // Update bar count badge
+  const barCount = state.barOrders.filter(o => o.status === 'pending' || o.status === 'preparing').length;
+  const navBarEl = document.querySelector('.nav-item[onclick*="bar-display"]');
+  if (navBarEl) {
+    let badge = navBarEl.querySelector('.nav-badge');
+    if (!badge) { badge = document.createElement('span'); badge.className = 'nav-badge'; navBarEl.appendChild(badge); }
+    badge.textContent = barCount;
+  }
+}
+
+// Increment round key whenever order is cleared/completed so tickets don't merge across sales
+function newBarRound() { state._barRound = (state._barRound || 0) + 1; }
 const menuData = {
   beer: [
     {id:'b1',name:'Tusker Bottle',price:250,emoji:'🍺',category:'beer'},
@@ -1120,10 +1424,18 @@ function addToOrder(itemId) {
   const existing = state.orderItems.find(i => i.id === itemId);
   if(existing) { existing.qty++; }
   else { state.orderItems.push({...item, qty:1}); }
+  // Auto-route drinks to bar display
+  if (BAR_CATEGORIES.has(item.category)) {
+    addBarTicket(item, 1);
+    showToast(`${item.emoji || '🍺'} ${item.name} → Bar ticket`, 'info');
+  } else {
+    showToast(`${item.name} added`, 'success');
+  }
   renderOrder();
-  showToast(`${item.name} added`, 'success');
+  persistState();
   if(state.orderMode === 'tab' && state.activeTabId) {
     addItemToTab(state.activeTabId, item);
+    persistState();
   }
 }
 
@@ -1173,6 +1485,7 @@ function confirmFoodOrder() {
   renderOrder();
   closeModal('modal-food-order');
   showToast(`${name} sent to Kitchen 🍳`, 'success');
+  persistState();
 }
 
 // ===== ORDER =====
@@ -1211,10 +1524,11 @@ function changeQty(idx, delta) {
   state.orderItems[idx].qty += delta;
   if(state.orderItems[idx].qty <= 0) state.orderItems.splice(idx,1);
   renderOrder();
+  persistState();
 }
-function removeItem(idx) { state.orderItems.splice(idx,1); renderOrder(); }
-function clearOrder() { state.orderItems = []; renderOrder(); }
-function holdOrder() { showToast('Order held', 'info'); }
+function removeItem(idx) { state.orderItems.splice(idx,1); renderOrder(); persistState(); }
+function clearOrder() { state.orderItems = []; newBarRound(); renderOrder(); persistState(); }
+function holdOrder() { showToast('Order held', 'info'); persistState(); }
 
 // ===== TABS =====
 function renderTabs() {
@@ -1294,6 +1608,7 @@ function closeTabWithPayment(id, method) {
   renderTabs();
   showToast(`Tab closed! KES ${total.toLocaleString()} via ${method.toUpperCase()}`, 'success');
   updateDashboard();
+  persistState();
 }
 
 function addItemToTab(tabId, item) {
@@ -1321,6 +1636,7 @@ function createTab() {
   renderTabs();
   document.getElementById('tabs-count').textContent = state.tabs.filter(t=>t.status==='open').length;
   showToast('Tab opened for '+name, 'success');
+  persistState();
 }
 
 function showTabSelectModal() {
@@ -1420,7 +1736,7 @@ function renderKDS() {
 
 function updateKDSStatus(id, status) {
   const order = state.kdsOrders.find(o=>o.id===id);
-  if(order) { order.status=status; renderKDS(); showToast('Order #'+id+' → '+status,'info'); }
+  if(order) { order.status=status; renderKDS(); showToast('Order #'+id+' → '+status,'info'); persistState(); }
 }
 
 function addKDSOrder(name, qty, note) {
@@ -1466,7 +1782,7 @@ function renderBarDisplay() {
 
 function updateBarStatus(id, status) {
   const o = state.barOrders.find(o=>o.id===id);
-  if(o) { o.status=status; renderBarDisplay(); showToast('Bar order #'+id+' → '+status,'info'); }
+  if(o) { o.status=status; renderBarDisplay(); showToast('Bar order #'+id+' → '+status,'info'); persistState(); }
 }
 
 function generateBarTicket() {
@@ -1540,6 +1856,7 @@ function doRestock() {
   closeModal('modal-restock');
   renderInventory();
   showToast(`Restocked ${name}: +${qty}`, 'success');
+  persistState();
 }
 
 // ===== PAYMENT =====
@@ -1622,7 +1939,7 @@ function completeSale(method) {
   const txn = { id: state.nextReceiptNum, type: method, amount: total, items: [...state.orderItems], time: new Date(),
     mpesaRef: method==='mpesa' ? document.getElementById('mpesa-ref').value : '',
     mpesaPhone: method==='mpesa' ? document.getElementById('mpesa-phone').value : '',
-    cashier: 'Jane Njeru' };
+    cashier: state.currentUser ? state.currentUser.name : 'Staff' };
   state.transactions.push(txn);
   state.totalSales += total;
   state.nextReceiptNum++;
@@ -1633,8 +1950,10 @@ function completeSale(method) {
   });
   closeModal('modal-payment');
   showReceipt(txn);
+  newBarRound();
   clearOrder();
   updateDashboard();
+  persistState();
   if(state.orderMode==='tab' && state.activeTabId) {
     const tab = state.tabs.find(t=>t.id===state.activeTabId);
     if(tab) tab.status='closed';
@@ -1845,22 +2164,40 @@ function showToast(msg, type='info') {
 }
 
 // ===== INIT =====
-renderProducts();
-renderDashboard();
+(function boot() {
+  // Initialize _barRound
+  state._barRound = 1;
 
-// Render sales chart bars on load
-setTimeout(()=>{
-  const mockData = [18500,22000,31000,19500,28000,45000,38000];
-  const chart = document.getElementById('sales-chart');
-  if(chart) {
-    const max = Math.max(...mockData);
-    chart.innerHTML = mockData.map((v,i)=>`
-      <div class="bar-col">
-        <div class="bar-fill" style="height:${Math.round(v/max*100)}px;${i===2?'background:var(--amber-light)':''}"></div>
-      </div>
-    `).join('');
+  // Try to restore persisted state
+  const savedUser = restoreState();
+
+  // Build login screen staff picker
+  initLogin();
+
+  // If user was previously logged in, auto-login them
+  if (savedUser) {
+    completeLogin(savedUser);
+  } else {
+    // Show login screen (it starts visible by default)
+    renderDashboard();
   }
-}, 100);
+
+  renderProducts();
+
+  // Render sales chart bars on load
+  setTimeout(() => {
+    const mockData = [18500,22000,31000,19500,28000,45000,38000];
+    const chart = document.getElementById('sales-chart');
+    if(chart) {
+      const max = Math.max(...mockData);
+      chart.innerHTML = mockData.map((v,i)=>`
+        <div class="bar-col">
+          <div class="bar-fill" style="height:${Math.round(v/max*100)}px;${i===2?'background:var(--amber-light)':''}"></div>
+        </div>
+      `).join('');
+    }
+  }, 100);
+})();
 </script>
 </body>
 </html>
