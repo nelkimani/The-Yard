@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Yard Bar & Restaurant – POS System</title>
+<style>
+  :root {
+    --bg: #0D1117;
+    --bg2: #131920;
+    --card: #1A2232;
+    --card2: #1E2A3A;
+    --border: #263040;
+    --amber: #D4860A;
+    --amber-light: #F0A020;
+    --amber-dim: rgba(212,134,10,0.15);
+    --green: #1A7A44;
+    --green-light: #22A35C;
+    --green-dim: rgba(26,122,68,0.15);
+    --red: #C0392B;
+    --red-light: #E74C3C;
+    --red-dim: rgba(192,57,43,0.15);
+    --blue: #1A4A8A;
+    --blue-light: #2D72D2;
+    --blue-dim: rgba(45,114,210,0.15);
+    --purple: #5B2D8E;
+    --purple-light: #8E44AD;
+    --text: #E8ECF0;
+    --text2: #9AAABB;
+    --text3: #5A6A7A;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 4px 20px rgba(0,0,0,0.4);
+    --transition: all 0.2s ease;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; overflow-x: hidden; }
+  
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  
+  /* LAYOUT */
+  #app { display: flex; height: 100vh; overflow: hidden; }
+  #sidebar { width: 220px; background: var(--bg2); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; z-index: 100; }
+  #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  #topbar { height: 60px; background: var(--bg2); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 20px; gap: 16px; flex-shrink: 0; }
+  #content { flex: 1; overflow-y: auto; padding: 20px; }
+  
+  /* SIDEBAR */
+  .sidebar-brand { padding: 20px 16px 16px; border-bottom: 1px solid var(--border); }
+  .brand-logo { font-size: 20px; font-weight: 800; color: var(--amber); letter-spacing: -0.5px; line-height: 1; }
+  .brand-sub { font-size: 11px; color: var(--text3); margin-top: 3px; text-transform: uppercase; letter-spacing: 1px; }
+  .sidebar-nav { flex: 1; padding: 12px 0; overflow-y: auto; }
+  .nav-section { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 1.2px; padding: 12px 16px 6px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 16px; cursor: pointer; color: var(--text2); font-size: 14px; font-weight: 500; border-radius: 0; transition: var(--transition); position: relative; }
+  .nav-item:hover { background: var(--card); color: var(--text); }
+  .nav-item.active { background: var(--amber-dim); color: var(--amber); border-right: 3px solid var(--amber); }
+  .nav-item .nav-icon { width: 20px; text-align: center; font-size: 16px; }
+  .nav-badge { margin-left: auto; background: var(--red); color: white; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px; }
+  .sidebar-footer { padding: 16px; border-top: 1px solid var(--border); }
+  .cashier-info { display: flex; align-items: center; gap: 10px; }
+  .cashier-avatar { width: 36px; height: 36px; background: var(--amber-dim); border: 2px solid var(--amber); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: var(--amber); }
+  .cashier-name { font-size: 13px; font-weight: 600; }
+  .cashier-role { font-size: 11px; color: var(--text3); }
+  
+  /* TOPBAR */
+  .topbar-title { font-size: 18px; font-weight: 700; flex: 1; }
+  .topbar-clock { font-size: 14px; color: var(--text2); font-variant-numeric: tabular-nums; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: var(--transition); }
+  .btn-primary { background: var(--amber); color: #0D1117; }
+  .btn-primary:hover { background: var(--amber-light); }
+  .btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--card); color: var(--text); }
+  .btn-success { background: var(--green); color: white; }
+  .btn-success:hover { background: var(--green-light); }
+  .btn-danger { background: var(--red); color: white; }
+  .btn-danger:hover { background: var(--red-light); }
+  .btn-blue { background: var(--blue); color: white; }
+  .btn-blue:hover { background: var(--blue-light); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-lg { padding: 12px 24px; font-size: 15px; }
+  
+  /* CARDS */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .card-title { font-size: 12px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+  
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  
+  /* SCREENS */
+  .screen { display: none; }
+  .screen.active { display: block; }
+  
+  /* DASHBOARD */
+  .metric-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .metric-label { font-size: 12px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+  .metric-value { font-size: 28px; font-weight: 800; line-height: 1; }
+  .metric-sub { font-size: 12px; color: var(--text2); margin-top: 6px; }
+  .metric-amber { border-left: 4px solid var(--amber); }
+  .metric-green { border-left: 4px solid var(--green-light); }
+  .metric-blue { border-left: 4px solid var(--blue-light); }
+  .metric-red { border-left: 4px solid var(--red-light); }
+  .quick-action { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; cursor: pointer; text-align: center; transition: var(--transition); }
+  .quick-action:hover { border-color: var(--amber); background: var(--card2); transform: translateY(-2px); }
+  .quick-action-icon { font-size: 28px; margin-bottom: 10px; }
+  .quick-action-label { font-size: 13px; font-weight: 600; color: var(--text2); }
+  
+  /* POS SCREEN */
+  #pos-container { display: flex; gap: 16px; height: calc(100vh - 100px); }
+  #pos-left { flex: 1; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+  #pos-right { width: 340px; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; flex-shrink: 0; }
+  
+  .category-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .cat-btn { padding: 8px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--card); color: var(--text2); transition: var(--transition); white-space: nowrap; }
+  .cat-btn.active, .cat-btn:hover { background: var(--amber); color: #0D1117; border-color: var(--amber); }
+  
+  .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; overflow-y: auto; flex: 1; padding-right: 4px; }
+  .product-card { background: var(--card2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; cursor: pointer; transition: var(--transition); text-align: center; }
+  .product-card:hover { border-color: var(--amber); background: var(--card); transform: scale(1.02); }
+  .product-card:active { transform: scale(0.98); }
+  .product-img { width: 60px; height: 60px; background: var(--border); border-radius: var(--radius-sm); margin: 0 auto 8px; display: flex; align-items: center; justify-content: center; font-size: 28px; }
+  .product-name { font-size: 12px; font-weight: 600; margin-bottom: 4px; line-height: 1.3; }
+  .product-price { font-size: 14px; font-weight: 800; color: var(--amber); }
+  
+  /* ORDER PANEL */
+  .order-header { padding: 16px; border-bottom: 1px solid var(--border); background: var(--card2); }
+  .order-tab-info { font-size: 12px; color: var(--text3); margin-bottom: 4px; }
+  .order-total-label { font-size: 12px; color: var(--text3); }
+  .order-total-value { font-size: 24px; font-weight: 800; color: var(--amber); }
+  .order-items { flex: 1; overflow-y: auto; padding: 12px; }
+  .order-item { display: flex; align-items: center; gap: 8px; padding: 8px; background: var(--card2); border-radius: var(--radius-sm); margin-bottom: 8px; }
+  .order-item-name { flex: 1; font-size: 13px; font-weight: 500; }
+  .order-item-price { font-size: 13px; font-weight: 700; color: var(--amber); white-space: nowrap; }
+  .qty-controls { display: flex; align-items: center; gap: 6px; }
+  .qty-btn { width: 24px; height: 24px; background: var(--border); border: none; border-radius: 4px; color: var(--text); font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: var(--transition); }
+  .qty-btn:hover { background: var(--amber); color: #0D1117; }
+  .qty-num { font-size: 13px; font-weight: 700; min-width: 20px; text-align: center; }
+  .remove-btn { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 16px; padding: 2px; transition: var(--transition); }
+  .remove-btn:hover { color: var(--red-light); }
+  
+  .order-footer { padding: 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .order-summary-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--text2); }
+  .order-summary-row.total { font-size: 16px; font-weight: 800; color: var(--text); margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .payment-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  
+  /* TABS SCREEN */
+  .tab-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; cursor: pointer; transition: var(--transition); }
+  .tab-card:hover { border-color: var(--amber); }
+  .tab-card.open { border-left: 4px solid var(--green-light); }
+  .tab-card.closed { border-left: 4px solid var(--text3); opacity: 0.7; }
+  .tab-name { font-size: 16px; font-weight: 700; }
+  .tab-meta { font-size: 12px; color: var(--text3); margin-top: 4px; }
+  .tab-total { font-size: 20px; font-weight: 800; color: var(--amber); margin-top: 8px; }
+  .tab-items-count { font-size: 12px; color: var(--text2); }
+  
+  /* MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 1000; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; }
+  .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+  .modal-close { float: right; background: none; border: none; color: var(--text3); font-size: 20px; cursor: pointer; margin-top: -4px; }
+  .modal-close:hover { color: var(--text); }
+  
+  /* FORMS */
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 12px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+  .form-input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; color: var(--text); font-size: 14px; outline: none; transition: var(--transition); }
+  .form-input:focus { border-color: var(--amber); }
+  .form-input::placeholder { color: var(--text3); }
+  .form-select { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; color: var(--text); font-size: 14px; outline: none; }
+  .form-select option { background: var(--bg2); }
+  
+  /* KDS */
+  .kds-ticket { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .kds-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .kds-order-num { font-size: 20px; font-weight: 800; color: var(--amber); }
+  .kds-table { font-size: 13px; color: var(--text2); }
+  .kds-time { font-size: 12px; color: var(--text3); }
+  .kds-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .kds-item:last-child { border-bottom: none; }
+  .kds-qty { width: 28px; height: 28px; background: var(--amber); color: #0D1117; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; }
+  .kds-item-name { flex: 1; font-size: 14px; font-weight: 500; }
+  .kds-note { font-size: 11px; color: var(--amber); margin-top: 2px; }
+  .status-badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+  .status-pending { background: var(--red-dim); color: var(--red-light); }
+  .status-preparing { background: rgba(212,134,10,0.2); color: var(--amber-light); }
+  .status-ready { background: var(--green-dim); color: var(--green-light); }
+  .status-done { background: rgba(90,106,122,0.2); color: var(--text3); }
+  .kds-actions { display: flex; gap: 8px; margin-top: 12px; }
+  
+  /* REPORTS */
+  .report-stat { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; text-align: center; }
+  .report-val { font-size: 32px; font-weight: 800; }
+  .report-lbl { font-size: 12px; color: var(--text3); margin-top: 6px; text-transform: uppercase; letter-spacing: 0.8px; }
+  .bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 120px; padding: 0 4px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+  .bar-fill { width: 100%; background: var(--amber); border-radius: 4px 4px 0 0; transition: height 0.3s ease; min-height: 4px; }
+  .bar-lbl { font-size: 10px; color: var(--text3); white-space: nowrap; }
+  
+  /* INVENTORY */
+  .inv-row { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--card2); border-radius: var(--radius-sm); margin-bottom: 8px; }
+  .inv-name { flex: 1; font-size: 14px; font-weight: 500; }
+  .inv-qty { font-size: 16px; font-weight: 700; min-width: 60px; text-align: center; }
+  .inv-bar { flex: 2; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .inv-bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+  .inv-high { background: var(--green-light); }
+  .inv-med { background: var(--amber); }
+  .inv-low { background: var(--red-light); }
+  .stock-alert { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--red-dim); border: 1px solid var(--red); border-radius: var(--radius-sm); font-size: 13px; color: var(--red-light); margin-bottom: 8px; }
+  
+  /* PAYMENT MODAL */
+  .payment-method-tabs { display: flex; gap: 0; margin-bottom: 20px; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border); }
+  .payment-tab { flex: 1; padding: 10px; text-align: center; font-size: 13px; font-weight: 600; cursor: pointer; background: var(--bg); color: var(--text2); transition: var(--transition); }
+  .payment-tab.active { background: var(--amber); color: #0D1117; }
+  .change-display { background: var(--green-dim); border: 1px solid var(--green-light); border-radius: var(--radius-sm); padding: 16px; text-align: center; margin-top: 12px; }
+  .change-amount { font-size: 32px; font-weight: 800; color: var(--green-light); }
+  .change-label { font-size: 12px; color: var(--text3); }
+  .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+  .numpad-btn { background: var(--card2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; font-size: 18px; font-weight: 700; cursor: pointer; text-align: center; transition: var(--transition); color: var(--text); }
+  .numpad-btn:hover { background: var(--card); border-color: var(--amber); }
+  .numpad-btn:active { transform: scale(0.95); }
+  
+  /* RECEIPT */
+  .receipt-paper { background: white; color: #1a1a1a; font-family: 'Courier New', monospace; padding: 20px; border-radius: var(--radius-sm); max-width: 320px; margin: 0 auto; font-size: 13px; }
+  .receipt-header { text-align: center; margin-bottom: 16px; border-bottom: 2px dashed #ccc; padding-bottom: 16px; }
+  .receipt-logo { font-size: 18px; font-weight: 900; letter-spacing: -0.5px; }
+  .receipt-addr { font-size: 11px; color: #666; margin-top: 4px; }
+  .receipt-divider { border: none; border-top: 1px dashed #ccc; margin: 10px 0; }
+  .receipt-row { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .receipt-total { font-size: 16px; font-weight: 900; border-top: 2px dashed #ccc; padding-top: 10px; margin-top: 10px; }
+  .receipt-footer { text-align: center; margin-top: 16px; font-size: 11px; color: #666; border-top: 1px dashed #ccc; padding-top: 12px; }
+  
+  /* ALERTS */
+  .toast { position: fixed; top: 20px; right: 20px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 20px; font-size: 13px; font-weight: 500; z-index: 9999; animation: slideIn 0.3s ease; max-width: 300px; box-shadow: var(--shadow); }
+  .toast.success { border-left: 4px solid var(--green-light); }
+  .toast.error { border-left: 4px solid var(--red-light); }
+  .toast.info { border-left: 4px solid var(--amber); }
+  @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
+  .pulse { animation: pulse 2s infinite; }
+  
+  /* TABLE LAYOUT */
+  .table-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 12px; }
+  .table-btn { background: var(--card); border: 2px solid var(--border); border-radius: var(--radius); padding: 16px 12px; text-align: center; cursor: pointer; transition: var(--transition); }
+  .table-btn:hover { border-color: var(--amber); }
+  .table-btn.occupied { background: var(--amber-dim); border-color: var(--amber); }
+  .table-btn.reserved { background: var(--blue-dim); border-color: var(--blue-light); }
+  .table-num { font-size: 20px; font-weight: 800; }
+  .table-status { font-size: 11px; color: var(--text3); margin-top: 4px; }
+  .table-amount { font-size: 12px; color: var(--amber); font-weight: 700; margin-top: 2px; }
+  
+  /* SEARCH BAR */
+  .search-bar { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; }
+  .search-bar input { background: none; border: none; outline: none; color: var(--text); font-size: 14px; flex: 1; }
+  .search-bar input::placeholder { color: var(--text3); }
+  .search-icon { color: var(--text3); font-size: 16px; }
+  
+  /* TABS LIST */
+  .tabs-header { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+  .tab-link { padding: 10px 20px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text3); border-bottom: 2px solid transparent; transition: var(--transition); }
+  .tab-link.active { color: var(--amber); border-bottom-color: var(--amber); }
+  
+  /* SECTION HEADER */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .section-title { font-size: 16px; font-weight: 700; }
+  
+  /* TABLE */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; padding: 10px 12px; text-align: left; background: var(--card2); }
+  .data-table td { padding: 12px; font-size: 13px; border-bottom: 1px solid var(--border); }
+  .data-table tr:hover td { background: var(--card2); }
+  
+  /* PILLS */
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .pill-amber { background: var(--amber-dim); color: var(--amber-light); }
+  .pill-green { background: var(--green-dim); color: var(--green-light); }
+  .pill-red { background: var(--red-dim); color: var(--red-light); }
+  .pill-blue { background: var(--blue-dim); color: var(--blue-light); }
+  
+  /* RESPONSIVE / MOBILE */
+  @media (max-width: 768px) {
+    #sidebar { display: none; }
+    #app { flex-direction: column; }
+    #main { height: 100vh; }
+    #pos-container { flex-direction: column; height: auto; }
+    #pos-left { height: 60vh; }
+    #pos-right { width: 100%; height: 40vh; }
+    .grid-4 { grid-template-columns: 1fr 1fr; }
+    .grid-3 { grid-template-columns: 1fr 1fr; }
+    #mobile-nav { display: flex !important; }
+    #content { padding-bottom: 70px; }
+  }
+  #mobile-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg2); border-top: 1px solid var(--border); z-index: 200; }
+  .mob-nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 4px; cursor: pointer; color: var(--text3); font-size: 10px; transition: var(--transition); }
+  .mob-nav-item.active { color: var(--amber); }
+  .mob-nav-icon { font-size: 20px; }
+  
+  /* SPECIAL */
+  .keg-card { background: linear-gradient(135deg, var(--card), var(--card2)); border: 1px solid var(--amber); }
+  .mpesa-green { color: #00C853; }
+  .highlight-row { background: var(--amber-dim) !important; }
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text3); }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-text { font-size: 14px; }
+  .flex { display: flex; }
+  .flex-center { display: flex; align-items: center; justify-content: center; }
+  .flex-between { display: flex; align-items: center; justify-content: space-between; }
+  .gap-8 { gap: 8px; }
+  .gap-12 { gap: 12px; }
+  .gap-16 { gap: 16px; }
+  .mt-8 { margin-top: 8px; }
+  .mt-16 { margin-top: 16px; }
+  .mt-20 { margin-top: 20px; }
+  .mb-8 { margin-bottom: 8px; }
+  .mb-16 { margin-bottom: 16px; }
+  .text-center { text-align: center; }
+  .text-amber { color: var(--amber); }
+  .text-green { color: var(--green-light); }
+  .text-red { color: var(--red-light); }
+  .text-muted { color: var(--text3); }
+  .w-full { width: 100%; }
+  .font-bold { font-weight: 700; }
+  .font-800 { font-weight: 800; }
+  .text-sm { font-size: 12px; }
+  .text-lg { font-size: 18px; }
+  .rounded { border-radius: var(--radius); }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- SIDEBAR -->
+  <nav id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-logo">🍺 THE YARD</div>
+      <div class="brand-sub">Bar & Restaurant • POS</div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-section">Operations</div>
+      <div class="nav-item active" onclick="showScreen('dashboard')"><span class="nav-icon">🏠</span> Dashboard</div>
+      <div class="nav-item" onclick="showScreen('pos')"><span class="nav-icon">🛒</span> New Sale</div>
+      <div class="nav-item" onclick="showScreen('tabs')"><span class="nav-icon">📋</span> Open Tabs <span class="nav-badge" id="tabs-count">3</span></div>
+      <div class="nav-item" onclick="showScreen('tables')"><span class="nav-icon">🪑</span> Tables</div>
+      <div class="nav-section">Kitchen & Bar</div>
+      <div class="nav-item" onclick="showScreen('kds')"><span class="nav-icon">🍳</span> Kitchen Display <span class="nav-badge" id="kds-count">2</span></div>
+      <div class="nav-item" onclick="showScreen('bar-display')"><span class="nav-icon">🍸</span> Bar Display</div>
+      <div class="nav-section">Management</div>
+      <div class="nav-item" onclick="showScreen('inventory')"><span class="nav-icon">📦</span> Inventory <span class="nav-badge" id="inv-alerts">3</span></div>
+      <div class="nav-item" onclick="showScreen('reports')"><span class="nav-icon">📊</span> Reports</div>
+      <div class="nav-item" onclick="showScreen('manager')"><span class="nav-icon">⚙️</span> Manager</div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="cashier-info">
+        <div class="cashier-avatar">JN</div>
+        <div>
+          <div class="cashier-name">Jane Njeru</div>
+          <div class="cashier-role">Cashier • Shift A</div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN AREA -->
+  <div id="main">
+    <div id="topbar">
+      <div class="topbar-title" id="page-title">Dashboard</div>
+      <div style="flex:1"></div>
+      <div class="topbar-clock" id="clock">00:00:00</div>
+      <button class="btn btn-ghost btn-sm" onclick="showToast('Shift logged out', 'info')">🚪 Logout</button>
+    </div>
+
+    <div id="content">
+
+      <!-- DASHBOARD -->
+      <div id="screen-dashboard" class="screen active">
+        <div class="grid-4 mb-16">
+          <div class="metric-card metric-amber">
+            <div class="metric-label">Today's Sales</div>
+            <div class="metric-value text-amber" id="today-sales">KES 0</div>
+            <div class="metric-sub" id="today-txn">0 transactions</div>
+          </div>
+          <div class="metric-card metric-green">
+            <div class="metric-label">Open Tabs</div>
+            <div class="metric-value" id="dash-open-tabs">3</div>
+            <div class="metric-sub">KES 4,200 outstanding</div>
+          </div>
+          <div class="metric-card metric-blue">
+            <div class="metric-label">Active Tables</div>
+            <div class="metric-value">5</div>
+            <div class="metric-sub">of 12 total</div>
+          </div>
+          <div class="metric-card metric-red">
+            <div class="metric-label">Pending Orders</div>
+            <div class="metric-value pulse" id="pending-orders">2</div>
+            <div class="metric-sub">Kitchen + Bar</div>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <div class="section-title">Quick Actions</div>
+          <div class="text-sm text-muted">Wed, <span id="today-date"></span></div>
+        </div>
+        <div class="grid-4 mb-16">
+          <div class="quick-action" onclick="showScreen('tabs');openNewTabModal()">
+            <div class="quick-action-icon">📋</div>
+            <div class="quick-action-label">Open Bar Tab</div>
+          </div>
+          <div class="quick-action" onclick="showScreen('pos')">
+            <div class="quick-action-icon">💵</div>
+            <div class="quick-action-label">New Cash Sale</div>
+          </div>
+          <div class="quick-action" onclick="showScreen('pos');setCategory('restaurant')">
+            <div class="quick-action-icon">🍽️</div>
+            <div class="quick-action-label">Restaurant Orders</div>
+          </div>
+          <div class="quick-action" onclick="showScreen('pos');openMpesaModal()">
+            <div class="quick-action-icon" style="color:#00C853">M</div>
+            <div class="quick-action-label">MPESA Payment</div>
+          </div>
+          <div class="quick-action" onclick="showScreen('kds')">
+            <div class="quick-action-icon">🍳</div>
+            <div class="quick-action-label">Kitchen Display</div>
+          </div>
+          <div class="quick-action" onclick="showScreen('bar-display')">
+            <div class="quick-action-icon">🍸</div>
+            <div class="quick-action-label">Bar Display</div>
+          </div>
+          <div class="quick-action" onclick="showScreen('reports')">
+            <div class="quick-action-icon">📊</div>
+            <div class="quick-action-label">Reports</div>
+          </div>
+          <div class="quick-action" onclick="showScreen('inventory')">
+            <div class="quick-action-icon">📦</div>
+            <div class="quick-action-label">Inventory</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Low Stock Alerts</div>
+            <div id="low-stock-list"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Recent Transactions</div>
+            <div id="recent-txns"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- POS SCREEN -->
+      <div id="screen-pos" class="screen">
+        <div id="pos-container">
+          <div id="pos-left">
+            <div>
+              <div class="category-tabs" id="category-tabs">
+                <div class="cat-btn active" onclick="setCategory('beer')">🍺 Beer</div>
+                <div class="cat-btn" onclick="setCategory('wine')">🍷 Wine</div>
+                <div class="cat-btn" onclick="setCategory('whiskey')">🥃 Whiskey</div>
+                <div class="cat-btn" onclick="setCategory('cocktails')">🍹 Cocktails</div>
+                <div class="cat-btn" onclick="setCategory('spirits')">🍾 Spirits</div>
+                <div class="cat-btn" onclick="setCategory('brandy')">🥃 Brandy</div>
+                <div class="cat-btn" onclick="setCategory('keg')">🪣 Keg</div>
+                <div class="cat-btn" onclick="setCategory('soft')">🥤 Soft Drinks</div>
+                <div class="cat-btn" onclick="setCategory('water')">💧 Water</div>
+                <div class="cat-btn" onclick="setCategory('juices')">🍊 Juices</div>
+                <div class="cat-btn" onclick="setCategory('restaurant')">🍽️ Food</div>
+              </div>
+            </div>
+            <div class="product-grid" id="product-grid"></div>
+          </div>
+          <div id="pos-right">
+            <div class="order-header">
+              <div class="order-tab-info">
+                <span id="current-tab-label">💵 Cash Sale</span>
+                <span style="float:right;cursor:pointer;color:var(--text3)" onclick="showTabSelectModal()">Change ▾</span>
+              </div>
+              <div class="flex-between mt-8">
+                <div class="order-total-label">Order Total</div>
+                <div class="order-total-value" id="order-total">KES 0</div>
+              </div>
+            </div>
+            <div class="order-items" id="order-items">
+              <div class="empty-state">
+                <div class="empty-icon">🛒</div>
+                <div class="empty-text">Select items to add</div>
+              </div>
+            </div>
+            <div class="order-footer">
+              <div class="order-summary-row"><span>Subtotal</span><span id="subtotal">KES 0</span></div>
+              <div class="order-summary-row total"><span>TOTAL</span><span id="grand-total">KES 0</span></div>
+              <div class="payment-btns">
+                <button class="btn btn-success w-full" onclick="openPaymentModal('cash')">💵 Cash</button>
+                <button class="btn btn-blue w-full" onclick="openPaymentModal('mpesa')" style="background:var(--green);"><span style="font-weight:900">M</span>-PESA</button>
+              </div>
+              <div class="payment-btns">
+                <button class="btn btn-ghost w-full btn-sm" onclick="holdOrder()">⏸ Hold</button>
+                <button class="btn btn-ghost w-full btn-sm" onclick="clearOrder()">🗑 Clear</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABS SCREEN -->
+      <div id="screen-tabs" class="screen">
+        <div class="section-header">
+          <div class="section-title">Open Tabs</div>
+          <button class="btn btn-primary" onclick="openNewTabModal()">+ New Tab</button>
+        </div>
+        <div class="search-bar mb-16">
+          <span class="search-icon">🔍</span>
+          <input type="text" placeholder="Search tabs by name or table..." oninput="filterTabs(this.value)">
+        </div>
+        <div id="tabs-grid" class="grid-3"></div>
+      </div>
+
+      <!-- TABLES SCREEN -->
+      <div id="screen-tables" class="screen">
+        <div class="section-header">
+          <div class="section-title">Table Layout</div>
+          <div class="flex gap-8">
+            <span class="pill pill-green">● Available</span>
+            <span class="pill pill-amber">● Occupied</span>
+            <span class="pill pill-blue">● Reserved</span>
+          </div>
+        </div>
+        <div class="table-grid" id="table-grid"></div>
+      </div>
+
+      <!-- KDS -->
+      <div id="screen-kds" class="screen">
+        <div class="section-header">
+          <div class="section-title">🍳 Kitchen Display System</div>
+          <div class="flex gap-8">
+            <span class="pill pill-red">Pending: <span id="kds-pending">2</span></span>
+            <span class="pill pill-amber">Preparing: <span id="kds-preparing">1</span></span>
+            <span class="pill pill-green">Ready: <span id="kds-ready">0</span></span>
+          </div>
+        </div>
+        <div class="grid-3" id="kds-grid"></div>
+      </div>
+
+      <!-- BAR DISPLAY -->
+      <div id="screen-bar-display" class="screen">
+        <div class="section-header">
+          <div class="section-title">🍸 Bar Display System</div>
+          <div class="flex gap-8">
+            <button class="btn btn-ghost btn-sm" onclick="generateBarTicket()">+ Simulate Order</button>
+          </div>
+        </div>
+        <div class="grid-3" id="bar-grid"></div>
+      </div>
+
+      <!-- INVENTORY -->
+      <div id="screen-inventory" class="screen">
+        <div class="section-header">
+          <div class="section-title">Stock Inventory</div>
+          <button class="btn btn-primary" onclick="openRestockModal()">+ Restock</button>
+        </div>
+        <div id="low-stock-alerts-banner"></div>
+        <div class="tabs-header">
+          <div class="tab-link active" onclick="switchInvTab('liquor',this)">🍺 Liquor</div>
+          <div class="tab-link" onclick="switchInvTab('restaurant',this)">🍽️ Restaurant</div>
+        </div>
+        <div id="inv-liquor-tab">
+          <div id="liquor-inventory-list"></div>
+        </div>
+        <div id="inv-restaurant-tab" style="display:none">
+          <div id="restaurant-inventory-list"></div>
+        </div>
+      </div>
+
+      <!-- REPORTS -->
+      <div id="screen-reports" class="screen">
+        <div class="section-header">
+          <div class="section-title">Reports & Analytics</div>
+          <div class="flex gap-8">
+            <button class="btn btn-ghost btn-sm" onclick="switchReportPeriod('day',this)" id="rep-day" style="background:var(--amber-dim);color:var(--amber)">Today</button>
+            <button class="btn btn-ghost btn-sm" onclick="switchReportPeriod('week',this)" id="rep-week">Week</button>
+            <button class="btn btn-ghost btn-sm" onclick="switchReportPeriod('month',this)" id="rep-month">Month</button>
+          </div>
+        </div>
+        <div class="grid-4 mb-16">
+          <div class="report-stat card">
+            <div class="report-val text-amber" id="rep-total">KES 0</div>
+            <div class="report-lbl">Total Sales</div>
+          </div>
+          <div class="report-stat card">
+            <div class="report-val" id="rep-cash">KES 0</div>
+            <div class="report-lbl">Cash Sales</div>
+          </div>
+          <div class="report-stat card">
+            <div class="report-val mpesa-green" id="rep-mpesa">KES 0</div>
+            <div class="report-lbl">M-PESA Sales</div>
+          </div>
+          <div class="report-stat card">
+            <div class="report-val" id="rep-txns">0</div>
+            <div class="report-lbl">Transactions</div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Sales by Day (This Week)</div>
+            <div class="bar-chart" id="sales-chart"></div>
+            <div style="display:flex;justify-content:space-between;margin-top:8px;">
+              <span class="text-sm text-muted">Mon</span>
+              <span class="text-sm text-muted">Tue</span>
+              <span class="text-sm text-muted">Wed</span>
+              <span class="text-sm text-muted">Thu</span>
+              <span class="text-sm text-muted">Fri</span>
+              <span class="text-sm text-muted">Sat</span>
+              <span class="text-sm text-muted">Sun</span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Top Selling Items</div>
+            <div id="top-items-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MANAGER -->
+      <div id="screen-manager" class="screen">
+        <div class="section-header">
+          <div class="section-title">⚙️ Manager Dashboard</div>
+          <span class="pill pill-amber">Manager Access</span>
+        </div>
+        <div class="tabs-header">
+          <div class="tab-link active" onclick="switchMgrTab('overview',this)">Overview</div>
+          <div class="tab-link" onclick="switchMgrTab('menu',this)">Menu Editor</div>
+          <div class="tab-link" onclick="switchMgrTab('staff',this)">Staff</div>
+        </div>
+        <div id="mgr-overview">
+          <div class="grid-3 mb-16">
+            <div class="metric-card metric-amber">
+              <div class="metric-label">Today's Revenue</div>
+              <div class="metric-value text-amber" id="mgr-revenue">KES 0</div>
+            </div>
+            <div class="metric-card metric-green">
+              <div class="metric-label">Open Tabs Value</div>
+              <div class="metric-value">KES 4,200</div>
+            </div>
+            <div class="metric-card metric-blue">
+              <div class="metric-label">Items Sold Today</div>
+              <div class="metric-value" id="mgr-items">0</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Active Staff This Shift</div>
+            <div id="staff-list-overview"></div>
+          </div>
+        </div>
+        <div id="mgr-menu" style="display:none">
+          <div class="section-header mt-16">
+            <div class="section-title">Menu Items</div>
+            <button class="btn btn-primary" onclick="openAddItemModal()">+ Add Item</button>
+          </div>
+          <table class="data-table">
+            <thead><tr><th>Name</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="menu-editor-tbody"></tbody>
+          </table>
+        </div>
+        <div id="mgr-staff" style="display:none">
+          <div class="mt-16">
+            <table class="data-table">
+              <thead><tr><th>Name</th><th>Role</th><th>Orders</th><th>Status</th><th>Since</th></tr></thead>
+              <tbody id="staff-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end #content -->
+  </div><!-- end #main -->
+</div><!-- end #app -->
+
+<!-- MOBILE NAV -->
+<div id="mobile-nav" style="display:none">
+  <div class="mob-nav-item active" onclick="showScreen('dashboard')"><div class="mob-nav-icon">🏠</div><div>Home</div></div>
+  <div class="mob-nav-item" onclick="showScreen('pos')"><div class="mob-nav-icon">🛒</div><div>Sale</div></div>
+  <div class="mob-nav-item" onclick="showScreen('tabs')"><div class="mob-nav-icon">📋</div><div>Tabs</div></div>
+  <div class="mob-nav-item" onclick="showScreen('kds')"><div class="mob-nav-icon">🍳</div><div>Kitchen</div></div>
+  <div class="mob-nav-item" onclick="showScreen('reports')"><div class="mob-nav-icon">📊</div><div>Reports</div></div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-payment">
+  <div class="modal">
+    <div class="modal-title">Process Payment <button class="modal-close" onclick="closeModal('modal-payment')">×</button></div>
+    <div class="payment-method-tabs">
+      <div class="payment-tab active" id="ptab-cash" onclick="switchPayTab('cash')">💵 Cash</div>
+      <div class="payment-tab" id="ptab-mpesa" onclick="switchPayTab('mpesa')">M-PESA</div>
+      <div class="payment-tab" id="ptab-split" onclick="switchPayTab('split')">Split</div>
+    </div>
+    <div id="pay-cash-panel">
+      <div class="form-group">
+        <label class="form-label">Order Total</label>
+        <div style="font-size:24px;font-weight:800;color:var(--amber)" id="pay-order-total">KES 0</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Amount Tendered</label>
+        <input type="number" class="form-input" id="tendered-input" placeholder="0" oninput="calcChange()" style="font-size:20px;font-weight:700;">
+      </div>
+      <div class="numpad" id="numpad-cash">
+        <div class="numpad-btn" onclick="numpadKey('1')">1</div>
+        <div class="numpad-btn" onclick="numpadKey('2')">2</div>
+        <div class="numpad-btn" onclick="numpadKey('3')">3</div>
+        <div class="numpad-btn" onclick="numpadKey('4')">4</div>
+        <div class="numpad-btn" onclick="numpadKey('5')">5</div>
+        <div class="numpad-btn" onclick="numpadKey('6')">6</div>
+        <div class="numpad-btn" onclick="numpadKey('7')">7</div>
+        <div class="numpad-btn" onclick="numpadKey('8')">8</div>
+        <div class="numpad-btn" onclick="numpadKey('9')">9</div>
+        <div class="numpad-btn" onclick="numpadKey('00')">00</div>
+        <div class="numpad-btn" onclick="numpadKey('0')">0</div>
+        <div class="numpad-btn" onclick="numpadBackspace()" style="color:var(--red-light)">⌫</div>
+      </div>
+      <div class="change-display" id="change-display" style="display:none">
+        <div class="change-label">CHANGE</div>
+        <div class="change-amount" id="change-amount">KES 0</div>
+      </div>
+      <button class="btn btn-success w-full btn-lg mt-16" onclick="completeSale('cash')">✓ Complete Cash Sale</button>
+    </div>
+    <div id="pay-mpesa-panel" style="display:none">
+      <div class="form-group">
+        <label class="form-label">Order Total</label>
+        <div style="font-size:24px;font-weight:800;color:var(--amber)" id="pay-order-total-mpesa">KES 0</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Customer Phone Number</label>
+        <input type="tel" class="form-input" id="mpesa-phone" placeholder="07XX XXX XXX">
+      </div>
+      <div class="form-group">
+        <label class="form-label">M-PESA Reference</label>
+        <input type="text" class="form-input" id="mpesa-ref" placeholder="e.g. QDC456XYZ" style="text-transform:uppercase">
+      </div>
+      <div style="background:var(--green-dim);border:1px solid var(--green-light);border-radius:var(--radius-sm);padding:14px;margin-top:12px;font-size:13px;color:var(--green-light)">
+        ✅ Ask customer to send M-PESA to <strong>0712 345 678</strong> (The Yard) and enter the code above.
+      </div>
+      <button class="btn w-full btn-lg mt-16" style="background:#00C853;color:#0D1117" onclick="completeSale('mpesa')">✓ Confirm M-PESA Payment</button>
+    </div>
+    <div id="pay-split-panel" style="display:none">
+      <div class="form-group">
+        <label class="form-label">Total to Split</label>
+        <div style="font-size:20px;font-weight:800;color:var(--amber)" id="pay-order-total-split">KES 0</div>
+      </div>
+      <div class="grid-2 gap-8 mt-8">
+        <div class="form-group">
+          <label class="form-label">Cash Amount</label>
+          <input type="number" class="form-input" id="split-cash" placeholder="0" oninput="calcSplit()">
+        </div>
+        <div class="form-group">
+          <label class="form-label">M-PESA Amount</label>
+          <input type="number" class="form-input" id="split-mpesa" placeholder="0" oninput="calcSplit()">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">M-PESA Reference</label>
+        <input type="text" class="form-input" id="split-mpesa-ref" placeholder="M-PESA code">
+      </div>
+      <div id="split-balance-display" style="font-size:13px;color:var(--text2);margin-top:8px;"></div>
+      <button class="btn btn-success w-full btn-lg mt-16" onclick="completeSale('split')">✓ Complete Split Payment</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-new-tab">
+  <div class="modal">
+    <div class="modal-title">Open New Tab <button class="modal-close" onclick="closeModal('modal-new-tab')">×</button></div>
+    <div class="form-group">
+      <label class="form-label">Customer Name</label>
+      <input type="text" class="form-input" id="new-tab-name" placeholder="Name or Table (e.g. John / Table 4)">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Table Number (Optional)</label>
+      <select class="form-select" id="new-tab-table">
+        <option value="">— No Table —</option>
+        <option>Table 1</option><option>Table 2</option><option>Table 3</option>
+        <option>Table 4</option><option>Table 5</option><option>Table 6</option>
+        <option>Table 7</option><option>Table 8</option><option>Table 9</option>
+        <option>Table 10</option><option>Table 11</option><option>Table 12</option>
+        <option>Bar Stool 1</option><option>Bar Stool 2</option><option>Bar Stool 3</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Attendant</label>
+      <select class="form-select" id="new-tab-attendant">
+        <option>Jane Njeru (Cashier)</option>
+        <option>Peter Kimani (Bartender)</option>
+        <option>Sarah Mwangi (Bartender)</option>
+        <option>John Gitau (Waiter)</option>
+      </select>
+    </div>
+    <button class="btn btn-primary w-full btn-lg" onclick="createTab()">✓ Open Tab</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-receipt">
+  <div class="modal" style="max-width:360px">
+    <div class="modal-title">Receipt <button class="modal-close" onclick="closeModal('modal-receipt')">×</button></div>
+    <div id="receipt-content"></div>
+    <div class="flex gap-8 mt-16">
+      <button class="btn btn-primary flex-1" onclick="window.print()">🖨 Print</button>
+      <button class="btn btn-ghost flex-1" onclick="closeModal('modal-receipt')">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-restock">
+  <div class="modal">
+    <div class="modal-title">Restock Item <button class="modal-close" onclick="closeModal('modal-restock')">×</button></div>
+    <div class="form-group">
+      <label class="form-label">Item</label>
+      <select class="form-select" id="restock-item-select"></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Add Quantity</label>
+      <input type="number" class="form-input" id="restock-qty" placeholder="e.g. 24">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Supplier / Note</label>
+      <input type="text" class="form-input" id="restock-note" placeholder="Supplier name or reference">
+    </div>
+    <button class="btn btn-success w-full btn-lg" onclick="doRestock()">✓ Confirm Restock</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-item">
+  <div class="modal">
+    <div class="modal-title">Add Menu Item <button class="modal-close" onclick="closeModal('modal-add-item')">×</button></div>
+    <div class="form-group">
+      <label class="form-label">Item Name</label>
+      <input type="text" class="form-input" id="new-item-name" placeholder="e.g. Tusker Cider">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Category</label>
+      <select class="form-select" id="new-item-cat">
+        <option value="beer">Beer</option>
+        <option value="wine">Wine</option>
+        <option value="whiskey">Whiskey</option>
+        <option value="cocktails">Cocktails</option>
+        <option value="spirits">Spirits</option>
+        <option value="brandy">Brandy</option>
+        <option value="keg">Keg</option>
+        <option value="soft">Soft Drinks</option>
+        <option value="water">Water</option>
+        <option value="juices">Juices</option>
+        <option value="restaurant">Food</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Price (KES)</label>
+      <input type="number" class="form-input" id="new-item-price" placeholder="0">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Emoji / Icon</label>
+      <input type="text" class="form-input" id="new-item-emoji" placeholder="🍺" maxlength="4">
+    </div>
+    <button class="btn btn-primary w-full btn-lg" onclick="addMenuItem()">✓ Add Item</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-tab-select">
+  <div class="modal">
+    <div class="modal-title">Assign to Tab <button class="modal-close" onclick="closeModal('modal-tab-select')">×</button></div>
+    <div style="margin-bottom:12px">
+      <div class="tab-link active" onclick="setOrderMode('cash',this)" style="display:inline-block;cursor:pointer;padding:8px 16px;border-radius:20px;background:var(--amber-dim);color:var(--amber);font-size:13px;font-weight:700">💵 Cash Sale</div>
+    </div>
+    <div id="modal-tab-list"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-tab-detail">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-title" id="tab-detail-title">Tab Detail <button class="modal-close" onclick="closeModal('modal-tab-detail')">×</button></div>
+    <div id="tab-detail-content"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-food-order">
+  <div class="modal">
+    <div class="modal-title" id="food-order-title">Order Food <button class="modal-close" onclick="closeModal('modal-food-order')">×</button></div>
+    <div id="food-order-body"></div>
+  </div>
+</div>
+
+<script>
+// ===== STATE =====
+const state = {
+  currentScreen: 'dashboard',
+  currentCategory: 'beer',
+  orderItems: [],
+  orderMode: 'cash', // cash | tab
+  activeTabId: null,
+  tabs: [
+    { id: 1, name: 'Mike Kariuki', table: 'Table 3', attendant: 'Peter Kimani', items: [{name:'Tusker Bottle',price:250,qty:3},{name:'Nyama Choma 1kg',price:850,qty:1}], status: 'open', time: '14:23' },
+    { id: 2, name: 'Table 7', table: 'Table 7', attendant: 'Sarah Mwangi', items: [{name:'Wine Glass',price:450,qty:2},{name:'Kuku Choma Half',price:600,qty:1}], status: 'open', time: '15:10' },
+    { id: 3, name: 'Bar Stool 2', table: '', attendant: 'Peter Kimani', items: [{name:'Whiskey Double',price:600,qty:2}], status: 'open', time: '16:00' },
+  ],
+  nextTabId: 4,
+  tables: [
+    {num:1,status:'available'},{num:2,status:'occupied',tab:'John & Mary',amount:3200},{num:3,status:'occupied',tab:'Mike K',amount:1800},
+    {num:4,status:'available'},{num:5,status:'occupied',tab:'Table 5',amount:950},{num:6,status:'reserved',name:'6PM Booking'},
+    {num:7,status:'occupied',tab:'Table 7',amount:2100},{num:8,status:'available'},{num:9,status:'available'},
+    {num:10,status:'occupied',tab:'Birthday Party',amount:6500},{num:11,status:'available'},{num:12,status:'reserved',name:'7:30 Booking'}
+  ],
+  kdsOrders: [
+    { id:'K001', table:'Table 3', time:'14:25', items:[{name:'Nyama Choma 1kg',qty:1,note:'Medium done'},{name:'Ugali',qty:2,note:''}], status:'preparing' },
+    { id:'K002', table:'Table 7', time:'15:12', items:[{name:'Kuku Choma Half',qty:1,note:'Extra sauce'},{name:'Mukimo',qty:1,note:''}], status:'pending' },
+    { id:'K003', table:'Table 10', time:'16:05', items:[{name:'Nyama Choma Half',qty:2,note:''},{name:'Ugali',qty:4,note:''}], status:'pending' },
+  ],
+  barOrders: [
+    { id:'B001', table:'Bar Stool 2', time:'16:02', bartender:'Peter Kimani', items:[{name:'Whiskey Double',qty:2}], status:'preparing' },
+    { id:'B002', table:'Table 7', time:'15:11', bartender:'Sarah Mwangi', items:[{name:'Wine Glass',qty:2},{name:'Soda Water',qty:1}], status:'served' },
+    { id:'B003', table:'Table 2', time:'16:30', bartender:'Peter Kimani', items:[{name:'Tusker Bottle',qty:4},{name:'Keg Black Pint',qty:2}], status:'pending' },
+  ],
+  nextBarId: 4,
+  inventory: {
+    liquor: [
+      {name:'Tusker Bottle',unit:'bottles',qty:144,max:240,low:36},
+      {name:'White Cap',unit:'bottles',qty:72,max:240,low:36},
+      {name:'Guinness',unit:'bottles',qty:18,max:120,low:24},
+      {name:'Smirnoff Vodka',unit:'bottles',qty:8,max:24,low:6},
+      {name:'Jameson Whiskey',unit:'bottles',qty:5,max:24,low:4},
+      {name:'Hennessy',unit:'bottles',qty:2,max:12,low:3},
+      {name:'Keg Black',unit:'kegs',qty:2,max:6,low:2},
+      {name:'Keg Regular',unit:'kegs',qty:1,max:6,low:1},
+      {name:'Red Wine (Bottle)',unit:'bottles',qty:12,max:36,low:6},
+      {name:'Hunter\'s Choice',unit:'bottles',qty:9,max:24,low:4},
+      {name:'KBL Brandy',unit:'bottles',qty:7,max:18,low:4},
+    ],
+    restaurant: [
+      {name:'Beef (Nyama)',unit:'kg',qty:15,max:50,low:8},
+      {name:'Chicken (Kuku)',unit:'kg',qty:8,max:30,low:6},
+      {name:'Maize Flour',unit:'kg',qty:20,max:50,low:10},
+      {name:'Potatoes',unit:'kg',qty:12,max:40,low:8},
+      {name:'Peas (Njugu)',unit:'kg',qty:3,max:10,low:2},
+      {name:'Cooking Oil',unit:'litres',qty:6,max:20,low:4},
+      {name:'Charcoal',unit:'bags',qty:4,max:15,low:3},
+    ]
+  },
+  transactions: [],
+  totalSales: 0,
+  nextReceiptNum: 1001,
+  reportPeriod: 'day',
+  staff: [
+    {name:'Jane Njeru',role:'Cashier',orders:24,status:'active',since:'08:00'},
+    {name:'Peter Kimani',role:'Bartender',orders:31,status:'active',since:'14:00'},
+    {name:'Sarah Mwangi',role:'Bartender',orders:19,status:'active',since:'14:00'},
+    {name:'John Gitau',role:'Waiter',orders:15,status:'active',since:'12:00'},
+    {name:'Mary Waweru',role:'Kitchen',orders:12,status:'active',since:'10:00'},
+  ]
+};
+
+// ===== MENU DATA =====
+const menuData = {
+  beer: [
+    {id:'b1',name:'Tusker Bottle',price:250,emoji:'🍺',category:'beer'},
+    {id:'b2',name:'White Cap',price:250,emoji:'🍺',category:'beer'},
+    {id:'b3',name:'Guinness',price:300,emoji:'🍺',category:'beer'},
+    {id:'b4',name:'Primus',price:200,emoji:'🍺',category:'beer'},
+    {id:'b5',name:'Balozi',price:150,emoji:'🍺',category:'beer'},
+    {id:'b6',name:'Tusker Malt',price:300,emoji:'🍺',category:'beer'},
+    {id:'b7',name:'Heineken',price:350,emoji:'🍺',category:'beer'},
+    {id:'b8',name:'Alvaro (NA)',price:200,emoji:'🍺',category:'beer'},
+  ],
+  wine: [
+    {id:'w1',name:'Red Wine Glass',price:450,emoji:'🍷',category:'wine'},
+    {id:'w2',name:'White Wine Glass',price:450,emoji:'🍷',category:'wine'},
+    {id:'w3',name:'Red Wine Bottle',price:2200,emoji:'🍾',category:'wine'},
+    {id:'w4',name:'White Wine Bottle',price:2200,emoji:'🍾',category:'wine'},
+    {id:'w5',name:'Rosé Glass',price:500,emoji:'🍷',category:'wine'},
+  ],
+  whiskey: [
+    {id:'wh1',name:'Jameson Single',price:400,emoji:'🥃',category:'whiskey'},
+    {id:'wh2',name:'Jameson Double',price:700,emoji:'🥃',category:'whiskey'},
+    {id:'wh3',name:'Black Label',price:900,emoji:'🥃',category:'whiskey'},
+    {id:'wh4',name:'Jack Daniels',price:800,emoji:'🥃',category:'whiskey'},
+    {id:'wh5',name:'Vat 69 Single',price:300,emoji:'🥃',category:'whiskey'},
+  ],
+  cocktails: [
+    {id:'c1',name:'Mojito',price:550,emoji:'🍹',category:'cocktails'},
+    {id:'c2',name:'Gin & Tonic',price:500,emoji:'🍹',category:'cocktails'},
+    {id:'c3',name:'Dawa',price:600,emoji:'🍹',category:'cocktails'},
+    {id:'c4',name:'Margarita',price:580,emoji:'🍹',category:'cocktails'},
+    {id:'c5',name:'Long Island',price:700,emoji:'🍹',category:'cocktails'},
+    {id:'c6',name:'Pina Colada',price:600,emoji:'🍹',category:'cocktails'},
+  ],
+  spirits: [
+    {id:'s1',name:'Smirnoff Single',price:300,emoji:'🍾',category:'spirits'},
+    {id:'s2',name:'Smirnoff Double',price:550,emoji:'🍾',category:'spirits'},
+    {id:'s3',name:'Gilbeys Gin',price:280,emoji:'🍾',category:'spirits'},
+    {id:'s4',name:'Kenya Cane',price:250,emoji:'🍾',category:'spirits'},
+    {id:'s5',name:'Kibao Vodka',price:180,emoji:'🍾',category:'spirits'},
+  ],
+  brandy: [
+    {id:'br1',name:'KBL Brandy Single',price:280,emoji:'🥃',category:'brandy'},
+    {id:'br2',name:'KBL Brandy Double',price:500,emoji:'🥃',category:'brandy'},
+    {id:'br3',name:'Hunters Brandy',price:320,emoji:'🥃',category:'brandy'},
+    {id:'br4',name:'Konyagi',price:200,emoji:'🥃',category:'brandy'},
+  ],
+  keg: [
+    {id:'k1',name:'Keg Black Pint',price:180,emoji:'🪣',category:'keg'},
+    {id:'k2',name:'Keg Black Half',price:100,emoji:'🪣',category:'keg'},
+    {id:'k3',name:'Keg Regular Pint',price:150,emoji:'🪣',category:'keg'},
+    {id:'k4',name:'Keg Regular Half',price:80,emoji:'🪣',category:'keg'},
+    {id:'k5',name:'Keg Black Jug',price:500,emoji:'🪣',category:'keg'},
+    {id:'k6',name:'Keg Regular Jug',price:400,emoji:'🪣',category:'keg'},
+  ],
+  soft: [
+    {id:'sd1',name:'Coca-Cola',price:100,emoji:'🥤',category:'soft'},
+    {id:'sd2',name:'Fanta Orange',price:100,emoji:'🥤',category:'soft'},
+    {id:'sd3',name:'Sprite',price:100,emoji:'🥤',category:'soft'},
+    {id:'sd4',name:'Soda Water',price:100,emoji:'🥤',category:'soft'},
+    {id:'sd5',name:'Tonic Water',price:120,emoji:'🥤',category:'soft'},
+    {id:'sd6',name:'Red Bull',price:350,emoji:'🥤',category:'soft'},
+  ],
+  water: [
+    {id:'wa1',name:'Still Water (500ml)',price:80,emoji:'💧',category:'water'},
+    {id:'wa2',name:'Still Water (1L)',price:120,emoji:'💧',category:'water'},
+    {id:'wa3',name:'Sparkling Water',price:150,emoji:'💧',category:'water'},
+  ],
+  juices: [
+    {id:'j1',name:'Fresh OJ (Glass)',price:200,emoji:'🍊',category:'juices'},
+    {id:'j2',name:'Mango Juice',price:180,emoji:'🥭',category:'juices'},
+    {id:'j3',name:'Passion Juice',price:180,emoji:'🍊',category:'juices'},
+    {id:'j4',name:'Pineapple Juice',price:180,emoji:'🍍',category:'juices'},
+    {id:'j5',name:'Juice Jug (1L)',price:600,emoji:'🍊',category:'juices'},
+  ],
+  restaurant: [
+    {id:'r1',name:'Nyama Choma Half',price:600,emoji:'🥩',category:'restaurant',food:true},
+    {id:'r2',name:'Nyama Choma 1kg',price:1100,emoji:'🥩',category:'restaurant',food:true},
+    {id:'r3',name:'Nyama Choma Custom',price:0,emoji:'⚖️',category:'restaurant',food:true,custom:true},
+    {id:'r4',name:'Kuku Choma Half',price:600,emoji:'🍗',category:'restaurant',food:true},
+    {id:'r5',name:'Kuku Choma 1kg',price:1000,emoji:'🍗',category:'restaurant',food:true},
+    {id:'r6',name:'Kuku Choma Custom',price:0,emoji:'⚖️',category:'restaurant',food:true,custom:true},
+    {id:'r7',name:'Ugali',price:80,emoji:'🍚',category:'restaurant',food:true},
+    {id:'r8',name:'Mukimo',price:120,emoji:'🌿',category:'restaurant',food:true},
+    {id:'r9',name:'Kachumbari',price:100,emoji:'🥗',category:'restaurant',food:true},
+  ]
+};
+
+let currentFoodItem = null;
+
+// ===== CLOCK =====
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('en-KE');
+  const opts = {weekday:'short',year:'numeric',month:'short',day:'numeric'};
+  const ds = now.toLocaleDateString('en-KE',opts);
+  const el = document.getElementById('today-date');
+  if(el) el.textContent = ds;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ===== NAVIGATION =====
+function showScreen(s) {
+  document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+  document.getElementById('screen-' + s).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.mob-nav-item').forEach(el => el.classList.remove('active'));
+  const titles = {dashboard:'Dashboard',pos:'New Sale',tabs:'Open Tabs',tables:'Tables',kds:'Kitchen Display',
+    'bar-display':'Bar Display',inventory:'Inventory',reports:'Reports',manager:'Manager'};
+  document.getElementById('page-title').textContent = titles[s] || s;
+  state.currentScreen = s;
+  if(s==='pos') renderProducts();
+  if(s==='tabs') renderTabs();
+  if(s==='tables') renderTables();
+  if(s==='kds') renderKDS();
+  if(s==='bar-display') renderBarDisplay();
+  if(s==='inventory') renderInventory();
+  if(s==='reports') renderReports();
+  if(s==='manager') renderManager();
+  if(s==='dashboard') renderDashboard();
+}
+
+// ===== PRODUCTS =====
+function setCategory(cat) {
+  state.currentCategory = cat;
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  event && event.target && event.target.classList.add('active');
+  renderProducts();
+}
+
+function renderProducts() {
+  const grid = document.getElementById('product-grid');
+  const items = menuData[state.currentCategory] || [];
+  if(!items.length) { grid.innerHTML = '<div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-text">No items</div></div>'; return; }
+  grid.innerHTML = items.map(item => `
+    <div class="product-card ${item.category==='keg'?'keg-card':''}" onclick="addToOrder('${item.id}')">
+      <div class="product-img">${item.emoji}</div>
+      <div class="product-name">${item.name}</div>
+      <div class="product-price">${item.price?'KES '+item.price.toLocaleString():'Custom'}</div>
+    </div>
+  `).join('');
+}
+
+function addToOrder(itemId) {
+  let item = null;
+  for(const cat of Object.values(menuData)) {
+    const found = cat.find(i => i.id === itemId);
+    if(found) { item = found; break; }
+  }
+  if(!item) return;
+  if(item.custom || item.price===0) {
+    openFoodModal(item);
+    return;
+  }
+  if(item.food) {
+    openFoodModal(item);
+    return;
+  }
+  const existing = state.orderItems.find(i => i.id === itemId);
+  if(existing) { existing.qty++; }
+  else { state.orderItems.push({...item, qty:1}); }
+  renderOrder();
+  showToast(`${item.name} added`, 'success');
+  if(state.orderMode === 'tab' && state.activeTabId) {
+    addItemToTab(state.activeTabId, item);
+  }
+}
+
+function openFoodModal(item) {
+  currentFoodItem = item;
+  const isCustom = item.custom || item.price===0;
+  document.getElementById('food-order-title').textContent = item.name;
+  let html = `<div class="form-group"><label class="form-label">Quantity</label>
+    <input type="number" class="form-input" id="food-qty" value="1" min="1"></div>`;
+  if(isCustom) {
+    html += `<div class="form-group"><label class="form-label">Weight (kg)</label>
+      <input type="number" class="form-input" id="food-weight" placeholder="e.g. 1.5" step="0.5" min="0.5">
+      </div>
+      <div class="form-group" style="font-size:12px;color:var(--text3)">Price: <span id="food-price-calc">—</span></div>`;
+  }
+  html += `<div class="form-group"><label class="form-label">Preparation Notes (Optional)</label>
+    <input type="text" class="form-input" id="food-notes" placeholder="e.g. Well done, no salt..."></div>
+    <button class="btn btn-primary w-full btn-lg mt-8" onclick="confirmFoodOrder()">✓ Add to Order → Kitchen</button>`;
+  document.getElementById('food-order-body').innerHTML = html;
+  if(isCustom) {
+    document.getElementById('food-weight').oninput = function() {
+      const ratePerKg = item.name.includes('Kuku')?1000:1100;
+      const wt = parseFloat(this.value)||0;
+      document.getElementById('food-price-calc').textContent = wt>0?'KES '+(wt*ratePerKg).toLocaleString():'—';
+    };
+  }
+  document.getElementById('modal-food-order').classList.add('open');
+}
+
+function confirmFoodOrder() {
+  const qty = parseInt(document.getElementById('food-qty').value)||1;
+  const notes = document.getElementById('food-notes').value;
+  let price = currentFoodItem.price;
+  let name = currentFoodItem.name;
+  const wEl = document.getElementById('food-weight');
+  if(wEl) {
+    const wt = parseFloat(wEl.value)||0;
+    if(wt<=0) { showToast('Enter weight', 'error'); return; }
+    const ratePerKg = name.includes('Kuku')?1000:1100;
+    price = Math.round(wt*ratePerKg);
+    name = name.replace('Custom', wt+'kg');
+  }
+  const existing = state.orderItems.find(i => i.id===currentFoodItem.id && i.notes===notes);
+  if(existing && !wEl) { existing.qty += qty; }
+  else { state.orderItems.push({...currentFoodItem, name, price, qty, notes}); }
+  addKDSOrder(name, qty, notes);
+  renderOrder();
+  closeModal('modal-food-order');
+  showToast(`${name} sent to Kitchen 🍳`, 'success');
+}
+
+// ===== ORDER =====
+function renderOrder() {
+  const container = document.getElementById('order-items');
+  if(!state.orderItems.length) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">🛒</div><div class="empty-text">Select items to add</div></div>';
+    document.getElementById('order-total').textContent = 'KES 0';
+    document.getElementById('subtotal').textContent = 'KES 0';
+    document.getElementById('grand-total').textContent = 'KES 0';
+    return;
+  }
+  const total = state.orderItems.reduce((s,i) => s + i.price*i.qty, 0);
+  container.innerHTML = state.orderItems.map((item,idx) => `
+    <div class="order-item">
+      <div>
+        <div class="order-item-name">${item.name}</div>
+        ${item.notes?`<div style="font-size:11px;color:var(--amber)">${item.notes}</div>`:''}
+      </div>
+      <div class="qty-controls">
+        <button class="qty-btn" onclick="changeQty(${idx},-1)">−</button>
+        <span class="qty-num">${item.qty}</span>
+        <button class="qty-btn" onclick="changeQty(${idx},1)">+</button>
+      </div>
+      <div class="order-item-price">KES ${(item.price*item.qty).toLocaleString()}</div>
+      <button class="remove-btn" onclick="removeItem(${idx})">✕</button>
+    </div>
+  `).join('');
+  const totalStr = 'KES ' + total.toLocaleString();
+  document.getElementById('order-total').textContent = totalStr;
+  document.getElementById('subtotal').textContent = totalStr;
+  document.getElementById('grand-total').textContent = totalStr;
+}
+
+function changeQty(idx, delta) {
+  state.orderItems[idx].qty += delta;
+  if(state.orderItems[idx].qty <= 0) state.orderItems.splice(idx,1);
+  renderOrder();
+}
+function removeItem(idx) { state.orderItems.splice(idx,1); renderOrder(); }
+function clearOrder() { state.orderItems = []; renderOrder(); }
+function holdOrder() { showToast('Order held', 'info'); }
+
+// ===== TABS =====
+function renderTabs() {
+  const grid = document.getElementById('tabs-grid');
+  const open = state.tabs.filter(t => t.status==='open');
+  document.getElementById('tabs-count').textContent = open.length;
+  if(!open.length) { grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📋</div><div class="empty-text">No open tabs</div></div>'; return; }
+  grid.innerHTML = open.map(tab => {
+    const total = tab.items.reduce((s,i) => s+i.price*i.qty, 0);
+    return `<div class="tab-card open" onclick="openTabDetail(${tab.id})">
+      <div class="tab-name">${tab.name}</div>
+      <div class="tab-meta">${tab.table?'📍 '+tab.table+' • ':''}👤 ${tab.attendant} • 🕐 ${tab.time}</div>
+      <div class="tab-total">KES ${total.toLocaleString()}</div>
+      <div class="tab-items-count">${tab.items.length} item${tab.items.length!==1?'s':''}</div>
+    </div>`;
+  }).join('');
+}
+
+function filterTabs(q) {
+  const grid = document.getElementById('tabs-grid');
+  const filtered = state.tabs.filter(t => t.status==='open' && (t.name.toLowerCase().includes(q.toLowerCase()) || t.table.toLowerCase().includes(q.toLowerCase())));
+  if(!filtered.length) { grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🔍</div><div class="empty-text">No tabs found</div></div>'; return; }
+  grid.innerHTML = filtered.map(tab => {
+    const total = tab.items.reduce((s,i)=>s+i.price*i.qty,0);
+    return `<div class="tab-card open" onclick="openTabDetail(${tab.id})">
+      <div class="tab-name">${tab.name}</div>
+      <div class="tab-meta">${tab.table?'📍 '+tab.table+' • ':''}👤 ${tab.attendant}</div>
+      <div class="tab-total">KES ${total.toLocaleString()}</div>
+      <div class="tab-items-count">${tab.items.length} items</div>
+    </div>`;
+  }).join('');
+}
+
+function openTabDetail(id) {
+  const tab = state.tabs.find(t => t.id===id);
+  if(!tab) return;
+  const total = tab.items.reduce((s,i)=>s+i.price*i.qty,0);
+  document.getElementById('tab-detail-title').textContent = tab.name + ' — Tab #' + id;
+  document.getElementById('tab-detail-content').innerHTML = `
+    <div style="font-size:13px;color:var(--text2);margin-bottom:16px">${tab.table?'📍 '+tab.table+' &nbsp;|&nbsp; ':''}👤 ${tab.attendant} &nbsp;|&nbsp; 🕐 ${tab.time}</div>
+    <table class="data-table w-full mb-16">
+      <thead><tr><th>Item</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr></thead>
+      <tbody>${tab.items.map(i=>`<tr><td>${i.name}</td><td>${i.qty}</td><td>KES ${i.price.toLocaleString()}</td><td>KES ${(i.price*i.qty).toLocaleString()}</td></tr>`).join('')}</tbody>
+    </table>
+    <div style="text-align:right;font-size:20px;font-weight:800;color:var(--amber);margin-bottom:16px">Total: KES ${total.toLocaleString()}</div>
+    <div class="grid-2 gap-8">
+      <button class="btn btn-success w-full" onclick="closeTabWithPayment(${id},'cash')">💵 Pay Cash</button>
+      <button class="btn btn-blue w-full" style="background:var(--green)" onclick="closeTabWithPayment(${id},'mpesa')">M-PESA</button>
+    </div>
+    <div class="grid-2 gap-8 mt-8">
+      <button class="btn btn-ghost btn-sm w-full" onclick="loadTabInPOS(${id})">➕ Add Items</button>
+      <button class="btn btn-ghost btn-sm w-full" onclick="closeModal('modal-tab-detail')">Close</button>
+    </div>
+  `;
+  document.getElementById('modal-tab-detail').classList.add('open');
+}
+
+function loadTabInPOS(id) {
+  closeModal('modal-tab-detail');
+  state.orderMode = 'tab';
+  state.activeTabId = id;
+  const tab = state.tabs.find(t => t.id===id);
+  state.orderItems = tab ? [...tab.items.map(i=>({...i}))] : [];
+  document.getElementById('current-tab-label').textContent = '📋 Tab: '+(tab?tab.name:'#'+id);
+  renderOrder();
+  showScreen('pos');
+}
+
+function closeTabWithPayment(id, method) {
+  const tab = state.tabs.find(t => t.id===id);
+  if(!tab) return;
+  const total = tab.items.reduce((s,i)=>s+i.price*i.qty,0);
+  state.transactions.push({id:state.nextReceiptNum++,type:method,amount:total,items:tab.items,time:new Date()});
+  state.totalSales += total;
+  tab.status = 'closed';
+  closeModal('modal-tab-detail');
+  renderTabs();
+  showToast(`Tab closed! KES ${total.toLocaleString()} via ${method.toUpperCase()}`, 'success');
+  updateDashboard();
+}
+
+function addItemToTab(tabId, item) {
+  const tab = state.tabs.find(t => t.id===tabId);
+  if(!tab) return;
+  const existing = tab.items.find(i => i.id===item.id);
+  if(existing) existing.qty++;
+  else tab.items.push({...item, qty:1});
+}
+
+function openNewTabModal() {
+  document.getElementById('new-tab-name').value = '';
+  document.getElementById('modal-new-tab').classList.add('open');
+}
+
+function createTab() {
+  const name = document.getElementById('new-tab-name').value.trim();
+  if(!name) { showToast('Enter a customer name or table', 'error'); return; }
+  const table = document.getElementById('new-tab-table').value;
+  const attendant = document.getElementById('new-tab-attendant').value;
+  const now = new Date();
+  const tab = { id: state.nextTabId++, name, table, attendant, items:[], status:'open', time: now.getHours()+':'+String(now.getMinutes()).padStart(2,'0') };
+  state.tabs.push(tab);
+  closeModal('modal-new-tab');
+  renderTabs();
+  document.getElementById('tabs-count').textContent = state.tabs.filter(t=>t.status==='open').length;
+  showToast('Tab opened for '+name, 'success');
+}
+
+function showTabSelectModal() {
+  const list = document.getElementById('modal-tab-list');
+  const open = state.tabs.filter(t=>t.status==='open');
+  list.innerHTML = open.map(t=>{
+    const total = t.items.reduce((s,i)=>s+i.price*i.qty,0);
+    return `<div class="tab-card open mb-8" style="cursor:pointer" onclick="setOrderMode('tab',null,${t.id})">
+      <div class="tab-name">${t.name}</div>
+      <div class="tab-meta">${t.table} • KES ${total.toLocaleString()}</div>
+    </div>`;
+  }).join('') || '<div class="empty-state"><div class="empty-text">No open tabs</div></div>';
+  document.getElementById('modal-tab-select').classList.add('open');
+}
+
+function setOrderMode(mode, el, tabId) {
+  state.orderMode = mode;
+  state.activeTabId = tabId||null;
+  if(mode==='cash') {
+    document.getElementById('current-tab-label').textContent = '💵 Cash Sale';
+    state.orderItems = [];
+    renderOrder();
+  } else if(tabId) {
+    const tab = state.tabs.find(t=>t.id===tabId);
+    document.getElementById('current-tab-label').textContent = '📋 Tab: '+(tab?tab.name:'#'+tabId);
+    if(tab) state.orderItems = tab.items.map(i=>({...i}));
+    renderOrder();
+  }
+  closeModal('modal-tab-select');
+}
+
+// ===== TABLES =====
+function renderTables() {
+  const grid = document.getElementById('table-grid');
+  grid.innerHTML = state.tables.map(t => {
+    let cls = '', info = '';
+    if(t.status==='occupied') { cls='occupied'; info=`<div class="table-status text-amber">${t.tab}</div><div class="table-amount">KES ${t.amount.toLocaleString()}</div>`; }
+    else if(t.status==='reserved') { cls='reserved'; info=`<div class="table-status" style="color:var(--blue-light)">${t.name}</div>`; }
+    else { info=`<div class="table-status">Available</div>`; }
+    return `<div class="table-btn ${cls}" onclick="tableClick(${t.num})">
+      <div class="table-num">T${t.num}</div>${info}
+    </div>`;
+  }).join('');
+}
+
+function tableClick(num) {
+  const t = state.tables.find(t=>t.num===num);
+  if(!t) return;
+  if(t.status==='available') {
+    showToast('Opening sale for Table '+num, 'info');
+    showScreen('pos');
+    document.getElementById('current-tab-label').textContent = '🪑 Table '+num;
+  } else if(t.status==='occupied') {
+    showToast('Table '+num+': '+t.tab+' — KES '+(t.amount||0).toLocaleString(), 'info');
+  } else {
+    showToast('Table '+num+' is reserved', 'info');
+  }
+}
+
+// ===== KDS =====
+function renderKDS() {
+  const grid = document.getElementById('kds-grid');
+  const active = state.kdsOrders.filter(o => o.status!=='done');
+  const pending = active.filter(o=>o.status==='pending').length;
+  const preparing = active.filter(o=>o.status==='preparing').length;
+  const ready = active.filter(o=>o.status==='ready').length;
+  document.getElementById('kds-pending').textContent = pending;
+  document.getElementById('kds-preparing').textContent = preparing;
+  document.getElementById('kds-ready').textContent = ready;
+  document.getElementById('kds-count').textContent = pending+preparing;
+  if(!active.length) { grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">✅</div><div class="empty-text">All orders complete!</div></div>'; return; }
+  grid.innerHTML = active.map(o => {
+    const statusLabels = {pending:'Pending',preparing:'Preparing',ready:'Ready to Serve'};
+    const statusClass = {pending:'status-pending',preparing:'status-preparing',ready:'status-ready'};
+    const elapsed = ''; // simplified
+    return `<div class="kds-ticket">
+      <div class="kds-header">
+        <div>
+          <div class="kds-order-num">#${o.id}</div>
+          <div class="kds-table">${o.table} • ${o.time}</div>
+        </div>
+        <span class="status-badge ${statusClass[o.status]}">${statusLabels[o.status]}</span>
+      </div>
+      ${o.items.map(i=>`<div class="kds-item">
+        <div class="kds-qty">${i.qty}</div>
+        <div><div class="kds-item-name">${i.name}</div>${i.note?`<div class="kds-note">📝 ${i.note}</div>`:''}</div>
+      </div>`).join('')}
+      <div class="kds-actions">
+        ${o.status==='pending'?`<button class="btn btn-ghost btn-sm flex-1" onclick="updateKDSStatus('${o.id}','preparing')">🔥 Start</button>`:''}
+        ${o.status==='preparing'?`<button class="btn btn-success btn-sm flex-1" onclick="updateKDSStatus('${o.id}','ready')">✅ Ready</button>`:''}
+        ${o.status==='ready'?`<button class="btn btn-ghost btn-sm flex-1" onclick="updateKDSStatus('${o.id}','done')">✓ Done</button>`:''}
+        <button class="btn btn-ghost btn-sm" onclick="updateKDSStatus('${o.id}','done')" style="color:var(--text3)">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateKDSStatus(id, status) {
+  const order = state.kdsOrders.find(o=>o.id===id);
+  if(order) { order.status=status; renderKDS(); showToast('Order #'+id+' → '+status,'info'); }
+}
+
+function addKDSOrder(name, qty, note) {
+  const now = new Date();
+  const tableLabel = state.orderMode==='tab' && state.activeTabId ? (state.tabs.find(t=>t.id===state.activeTabId)||{table:'Bar'}).table||'Bar' : 'Counter';
+  state.kdsOrders.push({
+    id:'K'+String(state.kdsOrders.length+1).padStart(3,'0'),
+    table: tableLabel,
+    time: now.getHours()+':'+String(now.getMinutes()).padStart(2,'0'),
+    items:[{name,qty,note:note||''}],
+    status:'pending'
+  });
+  document.getElementById('kds-count').textContent = state.kdsOrders.filter(o=>o.status==='pending'||o.status==='preparing').length;
+  document.getElementById('pending-orders').textContent = state.kdsOrders.filter(o=>o.status==='pending'||o.status==='preparing').length;
+}
+
+// ===== BAR DISPLAY =====
+function renderBarDisplay() {
+  const grid = document.getElementById('bar-grid');
+  const active = state.barOrders.filter(o=>o.status!=='served');
+  if(!active.length) { grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🍹</div><div class="empty-text">No active bar orders</div></div>'; return; }
+  const statusMap = {pending:'status-pending',preparing:'status-preparing',ready:'status-ready',served:'status-done'};
+  const labels = {pending:'Pending',preparing:'Preparing',ready:'Ready',served:'Served'};
+  grid.innerHTML = active.map(o => `
+    <div class="kds-ticket" style="border-left:3px solid var(--amber)">
+      <div class="kds-header">
+        <div>
+          <div class="kds-order-num" style="color:var(--amber-light)">#${o.id}</div>
+          <div class="kds-table">${o.table} • ${o.time}</div>
+          <div style="font-size:11px;color:var(--text3)">👤 ${o.bartender}</div>
+        </div>
+        <span class="status-badge ${statusMap[o.status]}">${labels[o.status]}</span>
+      </div>
+      ${o.items.map(i=>`<div class="kds-item"><div class="kds-qty">${i.qty}</div><div class="kds-item-name">${i.name}</div></div>`).join('')}
+      <div class="kds-actions">
+        ${o.status==='pending'?`<button class="btn btn-ghost btn-sm flex-1" onclick="updateBarStatus('${o.id}','preparing')">🍹 Start</button>`:''}
+        ${o.status==='preparing'?`<button class="btn btn-success btn-sm flex-1" onclick="updateBarStatus('${o.id}','ready')">✅ Ready</button>`:''}
+        ${o.status==='ready'?`<button class="btn btn-primary btn-sm flex-1" onclick="updateBarStatus('${o.id}','served')">🍺 Served</button>`:''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateBarStatus(id, status) {
+  const o = state.barOrders.find(o=>o.id===id);
+  if(o) { o.status=status; renderBarDisplay(); showToast('Bar order #'+id+' → '+status,'info'); }
+}
+
+function generateBarTicket() {
+  const drinks = [['Tusker Bottle',2],['Whiskey Single',1],['Gin & Tonic',3],['Red Wine Glass',2]];
+  const pick = drinks[Math.floor(Math.random()*drinks.length)];
+  state.barOrders.push({
+    id:'B'+String(state.barOrders.length+1).padStart(3,'0'),
+    table:'Table '+Math.ceil(Math.random()*8),
+    time:new Date().getHours()+':'+String(new Date().getMinutes()).padStart(2,'0'),
+    bartender:'Peter Kimani',
+    items:[{name:pick[0],qty:pick[1]}],
+    status:'pending'
+  });
+  renderBarDisplay();
+  showToast('New bar order received!', 'info');
+}
+
+// ===== INVENTORY =====
+function renderInventory() {
+  const lowAlerts = document.getElementById('low-stock-alerts-banner');
+  const allItems = [...state.inventory.liquor,...state.inventory.restaurant];
+  const low = allItems.filter(i=>i.qty<=i.low);
+  lowAlerts.innerHTML = low.map(i=>`<div class="stock-alert">⚠️ Low Stock: <strong>${i.name}</strong> — only ${i.qty} ${i.unit} remaining</div>`).join('');
+  document.getElementById('inv-alerts').textContent = low.length || '';
+  renderLiquorInventory();
+  renderRestaurantInventory();
+  // Populate restock select
+  const sel = document.getElementById('restock-item-select');
+  if(sel) sel.innerHTML = allItems.map(i=>`<option>${i.name}</option>`).join('');
+}
+
+function renderLiquorInventory() {
+  document.getElementById('liquor-inventory-list').innerHTML = state.inventory.liquor.map(i=>invRow(i)).join('');
+}
+function renderRestaurantInventory() {
+  document.getElementById('restaurant-inventory-list').innerHTML = state.inventory.restaurant.map(i=>invRow(i)).join('');
+}
+function invRow(i) {
+  const pct = Math.min(100, Math.round(i.qty/i.max*100));
+  const cls = pct>=60?'inv-high':pct>=30?'inv-med':'inv-low';
+  const isLow = i.qty<=i.low;
+  return `<div class="inv-row ${isLow?'highlight-row':''}">
+    <div class="inv-name">${i.name} ${isLow?'⚠️':''}</div>
+    <div class="inv-qty ${isLow?'text-red':''}">${i.qty} ${i.unit}</div>
+    <div class="inv-bar"><div class="inv-bar-fill ${cls}" style="width:${pct}%"></div></div>
+    <div style="font-size:11px;color:var(--text3);min-width:40px;text-align:right">${pct}%</div>
+  </div>`;
+}
+
+function switchInvTab(tab, el) {
+  document.querySelectorAll('.tabs-header .tab-link').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('inv-liquor-tab').style.display = tab==='liquor'?'block':'none';
+  document.getElementById('inv-restaurant-tab').style.display = tab==='restaurant'?'block':'none';
+}
+
+function openRestockModal() {
+  renderInventory(); // ensure select is populated
+  document.getElementById('restock-qty').value = '';
+  document.getElementById('restock-note').value = '';
+  document.getElementById('modal-restock').classList.add('open');
+}
+
+function doRestock() {
+  const name = document.getElementById('restock-item-select').value;
+  const qty = parseInt(document.getElementById('restock-qty').value)||0;
+  if(!qty) { showToast('Enter quantity', 'error'); return; }
+  const allItems = [...state.inventory.liquor,...state.inventory.restaurant];
+  const item = allItems.find(i=>i.name===name);
+  if(item) { item.qty = Math.min(item.max, item.qty+qty); }
+  closeModal('modal-restock');
+  renderInventory();
+  showToast(`Restocked ${name}: +${qty}`, 'success');
+}
+
+// ===== PAYMENT =====
+let paymentTenderedStr = '';
+
+function openPaymentModal(method) {
+  if(!state.orderItems.length) { showToast('No items in order', 'error'); return; }
+  const total = state.orderItems.reduce((s,i)=>s+i.price*i.qty,0);
+  document.getElementById('pay-order-total').textContent = 'KES '+total.toLocaleString();
+  document.getElementById('pay-order-total-mpesa').textContent = 'KES '+total.toLocaleString();
+  document.getElementById('pay-order-total-split').textContent = 'KES '+total.toLocaleString();
+  paymentTenderedStr = '';
+  document.getElementById('tendered-input').value = '';
+  document.getElementById('change-display').style.display = 'none';
+  switchPayTab(method);
+  document.getElementById('modal-payment').classList.add('open');
+}
+
+function openMpesaModal() { openPaymentModal('mpesa'); }
+
+function switchPayTab(method) {
+  ['cash','mpesa','split'].forEach(m => {
+    document.getElementById('ptab-'+m).classList.toggle('active', m===method);
+    document.getElementById('pay-'+m+'-panel').style.display = m===method?'block':'none';
+  });
+}
+
+function numpadKey(key) {
+  paymentTenderedStr += key;
+  document.getElementById('tendered-input').value = paymentTenderedStr;
+  calcChange();
+}
+function numpadBackspace() {
+  paymentTenderedStr = paymentTenderedStr.slice(0,-1);
+  document.getElementById('tendered-input').value = paymentTenderedStr;
+  calcChange();
+}
+function calcChange() {
+  const total = state.orderItems.reduce((s,i)=>s+i.price*i.qty,0);
+  const tendered = parseFloat(document.getElementById('tendered-input').value)||0;
+  const change = tendered - total;
+  const dispEl = document.getElementById('change-display');
+  const amtEl = document.getElementById('change-amount');
+  if(tendered > 0) {
+    dispEl.style.display = 'block';
+    if(change >= 0) {
+      dispEl.style.background = 'var(--green-dim)'; dispEl.style.borderColor = 'var(--green-light)';
+      amtEl.style.color = 'var(--green-light)';
+      amtEl.textContent = 'KES '+change.toLocaleString();
+      document.querySelector('.change-label').textContent = 'CHANGE';
+    } else {
+      dispEl.style.background = 'var(--red-dim)'; dispEl.style.borderColor = 'var(--red-light)';
+      amtEl.style.color = 'var(--red-light)';
+      amtEl.textContent = 'KES '+Math.abs(change).toLocaleString();
+      document.querySelector('.change-label').textContent = 'BALANCE DUE';
+    }
+  } else { dispEl.style.display = 'none'; }
+}
+
+function calcSplit() {
+  const total = state.orderItems.reduce((s,i)=>s+i.price*i.qty,0);
+  const cash = parseFloat(document.getElementById('split-cash').value)||0;
+  const mpesa = parseFloat(document.getElementById('split-mpesa').value)||0;
+  const balance = total - cash - mpesa;
+  const el = document.getElementById('split-balance-display');
+  if(cash||mpesa) el.textContent = balance===0 ? '✅ Balanced!' : balance>0 ? `Still owed: KES ${balance.toLocaleString()}` : `Overpaid by: KES ${Math.abs(balance).toLocaleString()}`;
+}
+
+function completeSale(method) {
+  const total = state.orderItems.reduce((s,i)=>s+i.price*i.qty,0);
+  if(!total) { showToast('No items', 'error'); return; }
+  if(method==='cash') {
+    const tendered = parseFloat(document.getElementById('tendered-input').value)||0;
+    if(tendered < total) { showToast('Amount too low', 'error'); return; }
+  }
+  if(method==='mpesa') {
+    const ref = document.getElementById('mpesa-ref').value.trim();
+    if(!ref) { showToast('Enter M-PESA reference', 'error'); return; }
+  }
+  const txn = { id: state.nextReceiptNum, type: method, amount: total, items: [...state.orderItems], time: new Date(),
+    mpesaRef: method==='mpesa' ? document.getElementById('mpesa-ref').value : '',
+    mpesaPhone: method==='mpesa' ? document.getElementById('mpesa-phone').value : '',
+    cashier: 'Jane Njeru' };
+  state.transactions.push(txn);
+  state.totalSales += total;
+  state.nextReceiptNum++;
+  // deduct inventory (simplified)
+  state.orderItems.forEach(item => {
+    const inv = [...state.inventory.liquor,...state.inventory.restaurant].find(i=>i.name.toLowerCase().includes(item.name.toLowerCase().split(' ')[0]));
+    if(inv && inv.qty>0) inv.qty = Math.max(0, inv.qty-item.qty);
+  });
+  closeModal('modal-payment');
+  showReceipt(txn);
+  clearOrder();
+  updateDashboard();
+  if(state.orderMode==='tab' && state.activeTabId) {
+    const tab = state.tabs.find(t=>t.id===state.activeTabId);
+    if(tab) tab.status='closed';
+    state.orderMode='cash'; state.activeTabId=null;
+    document.getElementById('current-tab-label').textContent='💵 Cash Sale';
+  }
+}
+
+// ===== RECEIPT =====
+function showReceipt(txn) {
+  const items = txn.items.map(i=>`
+    <div class="receipt-row"><span>${i.name} x${i.qty}</span><span>KES ${(i.price*i.qty).toLocaleString()}</span></div>
+  `).join('');
+  const payInfo = txn.type==='mpesa' ? `<div class="receipt-row"><span>M-PESA Ref:</span><span>${txn.mpesaRef}</span></div><div class="receipt-row"><span>Phone:</span><span>${txn.mpesaPhone}</span></div>` : '';
+  const now = txn.time;
+  document.getElementById('receipt-content').innerHTML = `
+    <div class="receipt-paper">
+      <div class="receipt-header">
+        <div class="receipt-logo">🍺 THE YARD</div>
+        <div style="font-size:12px;font-weight:700">Bar & Restaurant</div>
+        <div class="receipt-addr">Chuka, Tharaka Nithi County, Kenya</div>
+        <div class="receipt-addr">Tel: 0712 345 678</div>
+      </div>
+      <div class="receipt-row"><span>Receipt #</span><span>${txn.id}</span></div>
+      <div class="receipt-row"><span>Date:</span><span>${now.toLocaleDateString('en-KE')}</span></div>
+      <div class="receipt-row"><span>Time:</span><span>${now.toLocaleTimeString('en-KE')}</span></div>
+      <div class="receipt-row"><span>Cashier:</span><span>${txn.cashier}</span></div>
+      <hr class="receipt-divider">
+      ${items}
+      <div class="receipt-total receipt-row"><span>TOTAL</span><span>KES ${txn.amount.toLocaleString()}</span></div>
+      <div class="receipt-row"><span>Payment:</span><span>${txn.type.toUpperCase()}</span></div>
+      ${payInfo}
+      <div class="receipt-footer">
+        <div>Thank you for visiting The Yard!</div>
+        <div>Please come again 🙏</div>
+      </div>
+    </div>
+  `;
+  document.getElementById('modal-receipt').classList.add('open');
+}
+
+// ===== REPORTS =====
+function renderReports() {
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const mockData = [18500,22000,31000,19500,28000,45000,38000];
+  const chart = document.getElementById('sales-chart');
+  const max = Math.max(...mockData);
+  chart.innerHTML = mockData.map((v,i)=>`
+    <div class="bar-col">
+      <div class="bar-fill" style="height:${Math.round(v/max*100)}px;${i===2?'background:var(--amber-light)':''}"></div>
+    </div>
+  `).join('');
+  
+  const total = state.totalSales || 47850;
+  const cash = Math.round(total*0.55);
+  const mpesa = total - cash;
+  const txns = state.transactions.length || 24;
+  document.getElementById('rep-total').textContent = 'KES '+(state.totalSales?state.totalSales:47850).toLocaleString();
+  document.getElementById('rep-cash').textContent = 'KES '+cash.toLocaleString();
+  document.getElementById('rep-mpesa').textContent = 'KES '+mpesa.toLocaleString();
+  document.getElementById('rep-txns').textContent = txns;
+  
+  const topItems = [
+    {name:'Tusker Bottle',qty:87,rev:21750},
+    {name:'Keg Black Pint',qty:64,rev:11520},
+    {name:'Nyama Choma 1kg',qty:23,rev:25300},
+    {name:'Jameson Double',qty:18,rev:12600},
+    {name:'White Cap',qty:54,rev:13500},
+  ];
+  document.getElementById('top-items-list').innerHTML = topItems.map((i,idx)=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);">
+      <div style="width:24px;height:24px;background:var(--amber-dim);color:var(--amber);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800">${idx+1}</div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:600">${i.name}</div><div class="text-sm text-muted">${i.qty} sold</div></div>
+      <div class="text-amber font-bold">KES ${i.rev.toLocaleString()}</div>
+    </div>
+  `).join('');
+}
+
+function switchReportPeriod(p, el) {
+  state.reportPeriod = p;
+  ['day','week','month'].forEach(period => {
+    const btn = document.getElementById('rep-'+period);
+    if(btn) { btn.style.background=period===p?'var(--amber-dim)':''; btn.style.color=period===p?'var(--amber)':''; }
+  });
+}
+
+// ===== MANAGER =====
+function renderManager() {
+  document.getElementById('mgr-revenue').textContent = 'KES '+(state.totalSales||47850).toLocaleString();
+  document.getElementById('mgr-items').textContent = state.transactions.reduce((s,t)=>s+t.items.length,0) || 156;
+  renderStaffOverview();
+  renderMenuEditor();
+  renderStaffTable();
+}
+
+function renderStaffOverview() {
+  document.getElementById('staff-list-overview').innerHTML = `
+    <div style="display:flex;flex-wrap:wrap;gap:12px">
+    ${state.staff.map(s=>`<div style="background:var(--card2);border-radius:var(--radius-sm);padding:12px 16px;min-width:180px">
+      <div style="font-size:14px;font-weight:700">${s.name}</div>
+      <div style="font-size:12px;color:var(--text2)">${s.role} • Since ${s.since}</div>
+      <div style="font-size:12px;color:var(--amber);margin-top:4px">${s.orders} orders</div>
+    </div>`).join('')}
+    </div>`;
+}
+
+function renderMenuEditor() {
+  const all = Object.values(menuData).flat();
+  document.getElementById('menu-editor-tbody').innerHTML = all.slice(0,20).map(i=>`
+    <tr>
+      <td>${i.emoji} ${i.name}</td>
+      <td><span class="pill pill-amber">${i.category}</span></td>
+      <td>KES ${i.price.toLocaleString()}</td>
+      <td><span class="pill pill-green">Active</span></td>
+      <td><button class="btn btn-ghost btn-sm" onclick="editItemPrice('${i.id}')">Edit</button></td>
+    </tr>
+  `).join('');
+}
+
+function renderStaffTable() {
+  document.getElementById('staff-table-body').innerHTML = state.staff.map(s=>`
+    <tr>
+      <td>${s.name}</td>
+      <td>${s.role}</td>
+      <td>${s.orders}</td>
+      <td><span class="pill pill-green">On Shift</span></td>
+      <td>${s.since}</td>
+    </tr>
+  `).join('');
+}
+
+function switchMgrTab(tab, el) {
+  document.querySelectorAll('#screen-manager .tab-link').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  ['overview','menu','staff'].forEach(t => {
+    const el = document.getElementById('mgr-'+t);
+    if(el) el.style.display = t===tab?'block':'none';
+  });
+}
+
+function editItemPrice(id) {
+  let item = null;
+  for(const cat of Object.values(menuData)) { const f=cat.find(i=>i.id===id); if(f){item=f;break;} }
+  if(!item) return;
+  const newP = prompt(`New price for ${item.name} (current: KES ${item.price}):`, item.price);
+  if(newP && !isNaN(newP)) { item.price = parseInt(newP); renderMenuEditor(); showToast(`${item.name} → KES ${newP}`, 'success'); }
+}
+
+function openAddItemModal() {
+  document.getElementById('new-item-name').value = '';
+  document.getElementById('new-item-price').value = '';
+  document.getElementById('new-item-emoji').value = '';
+  document.getElementById('modal-add-item').classList.add('open');
+}
+
+function addMenuItem() {
+  const name = document.getElementById('new-item-name').value.trim();
+  const cat = document.getElementById('new-item-cat').value;
+  const price = parseInt(document.getElementById('new-item-price').value)||0;
+  const emoji = document.getElementById('new-item-emoji').value.trim()||'🍽️';
+  if(!name) { showToast('Enter item name', 'error'); return; }
+  const id = 'custom_'+Date.now();
+  menuData[cat].push({id, name, price, emoji, category:cat});
+  closeModal('modal-add-item');
+  renderMenuEditor();
+  showToast(`${name} added to menu`, 'success');
+}
+
+// ===== DASHBOARD =====
+function renderDashboard() {
+  updateDashboard();
+  const low = [...state.inventory.liquor,...state.inventory.restaurant].filter(i=>i.qty<=i.low);
+  document.getElementById('low-stock-list').innerHTML = low.length
+    ? low.map(i=>`<div class="stock-alert">⚠️ ${i.name}: ${i.qty} ${i.unit}</div>`).join('')
+    : '<div style="color:var(--text3);font-size:13px;padding:10px 0">✅ All stock levels healthy</div>';
+  
+  const txns = state.transactions.slice(-5).reverse();
+  document.getElementById('recent-txns').innerHTML = txns.length
+    ? txns.map(t=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">
+        <span>Receipt #${t.id}</span>
+        <span class="text-amber font-bold">KES ${t.amount.toLocaleString()}</span>
+        <span class="pill ${t.type==='mpesa'?'pill-green':'pill-blue'}">${t.type.toUpperCase()}</span>
+      </div>`).join('')
+    : '<div style="color:var(--text3);font-size:13px;padding:10px 0">No transactions yet today</div>';
+}
+
+function updateDashboard() {
+  const total = state.transactions.reduce((s,t)=>s+t.amount,0);
+  const dispTotal = total || 47850;
+  document.getElementById('today-sales').textContent = 'KES '+dispTotal.toLocaleString();
+  document.getElementById('today-txn').textContent = (state.transactions.length||24)+' transactions';
+  const openTabs = state.tabs.filter(t=>t.status==='open').length;
+  document.getElementById('dash-open-tabs').textContent = openTabs;
+  if(document.getElementById('mgr-revenue')) document.getElementById('mgr-revenue').textContent = 'KES '+dispTotal.toLocaleString();
+}
+
+// ===== MODALS =====
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => m.addEventListener('click', function(e) { if(e.target===this) closeModal(this.id); }));
+
+// ===== TOAST =====
+function showToast(msg, type='info') {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity 0.3s'; setTimeout(()=>t.remove(),300); }, 2500);
+}
+
+// ===== INIT =====
+renderProducts();
+renderDashboard();
+
+// Render sales chart bars on load
+setTimeout(()=>{
+  const mockData = [18500,22000,31000,19500,28000,45000,38000];
+  const chart = document.getElementById('sales-chart');
+  if(chart) {
+    const max = Math.max(...mockData);
+    chart.innerHTML = mockData.map((v,i)=>`
+      <div class="bar-col">
+        <div class="bar-fill" style="height:${Math.round(v/max*100)}px;${i===2?'background:var(--amber-light)':''}"></div>
+      </div>
+    `).join('');
+  }
+}, 100);
+</script>
+</body>
+</html>
